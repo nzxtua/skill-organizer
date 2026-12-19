@@ -15,7 +15,7 @@ export function TreeView({ model, test, openId, onOpen }: { model: Model; test: 
   // A parent stays visible when one of its children matches, so filtered skills keep their plugin.
   const kidsOf = (i: Item) => (model.children.get(i.id) ?? []).filter(test);
   const shown = model.topLevel.filter((i) => test(i) || kidsOf(i).length > 0);
-  const groups = Object.entries(Object.groupBy(shown, sourceOf)).sort(([a], [b]) => a.localeCompare(b));
+  const groups = Object.entries(Object.groupBy(shown, sourceOf)).sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
   return (
     <div className="tree">
       {groups.map(([source, list]) => (

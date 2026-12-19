@@ -29,5 +29,25 @@ export const whereLabel = (i: Item) =>
   i.scope === 'project' || i.scope === 'local' ? `${i.scope} · ${i.projectPath?.split(/[\\/]/).pop()}` : i.scope;
 
 export const reasonLevel = (r: string) => /^\[(\w+)\]/.exec(r)?.[1] ?? 'low';
+const SEVERITY = ['critical', 'high', 'medium', 'low'];
+/** Risk reasons, most severe first. */
+export const bySeverity = (reasons: string[]) => [...reasons].sort((a, b) => SEVERITY.indexOf(reasonLevel(a)) - SEVERITY.indexOf(reasonLevel(b)));
+
+/**
+ * Splits a reason into prose, the hook command it quotes (if any) and the child it came from
+ * (`… — skill name`, added when a plugin inherits its children's reasons).
+ */
+export function reasonParts(r: string): { text: string; code?: string; from?: string } {
+  let text = reasonText(r);
+  let from: string | undefined;
+  const dash = text.lastIndexOf(' — ');
+  if (dash > 0 && /^(skill|mcp|hook|agent|command|output-style) /.test(text.slice(dash + 3))) {
+    from = text.slice(dash + 3);
+    text = text.slice(0, dash);
+  }
+  const hook = /^(Runs .+? source): (.+)$/.exec(text);
+  return hook ? { text: hook[1], code: hook[2], from } : { text, from };
+}
+
 export const reasonText = (r: string) => r.replace(/^\[\w+\]\s*/, '');
 export const oneLine = (i: Item, now: string) => i.score?.parts.map((p) => p.label).join(' · ') || usageLabel(i, now);

@@ -1,3 +1,4 @@
+import { Highlight } from './Highlight.tsx';
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { Item } from '../../../src/types.ts';
 import { primaryCommand, QUEUE_GROUPS } from '../data.ts';
@@ -15,6 +16,7 @@ interface Props {
   now: string;
   onCopy: (text: string) => void;
   filtered: boolean;
+  query: string;
   onClearFilters: () => void;
 }
 
@@ -25,7 +27,7 @@ const removeCommands = (rows: Item[]) =>
     .filter((c) => c && /Uninstall|Remove|Delete/.test(c.label) && !/^https?:\/\//.test(c.command))
     .map((c) => c!.command);
 
-export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now, onCopy, filtered, onClearFilters }: Props) {
+export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now, onCopy, filtered, onClearFilters, query }: Props) {
   const selRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'nearest' });
@@ -33,7 +35,7 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
   let n = -1;
   return (
     <div className="review">
-      <div className="list">
+      <div className="list" role="listbox" aria-label="Review queue">
         {QUEUE_GROUPS.map(([group, inGroup]) => {
           const rows = list.filter((i) => inGroup(i.score!.total));
           if (!rows.length) return null;
@@ -59,6 +61,8 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
                   <div
                     key={i.id}
                     ref={isSel ? selRef : undefined}
+                    role="option"
+                    aria-selected={isSel}
                     className={`row ${isSel ? 'sel' : ''} ${done ? 'done' : ''}`}
                     onClick={() => onSelect(idx)}
                   >
@@ -66,7 +70,7 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
                     <span className={`dot rdot r-${i.risk!.level}`} />
                     <div className="min0">
                       <div className="name">
-                        {i.name} <span className="dim2 normal">· {whereLabel(i)}</span>
+                        <Highlight text={i.name} query={query} /> <span className="dim2 normal">· {whereLabel(i)}</span>
                       </div>
                       <div className="why">{oneLine(i, now)}</div>
                     </div>

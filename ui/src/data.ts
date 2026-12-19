@@ -31,7 +31,8 @@ export const QUEUE_GROUPS: [string, (score: number) => boolean][] = [
 ];
 
 export const matches = (i: Item, q: string) =>
-  !q || `${i.name} ${i.kind} ${i.marketplace ?? ''} ${i.description ?? ''}`.toLowerCase().includes(q);
+  !q ||
+  [i.name, i.kind, i.scope, i.marketplace, i.author, i.projectPath, i.description].join(' ').toLowerCase().includes(q);
 
 export interface Filters {
   query: string;

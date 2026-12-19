@@ -1,3 +1,4 @@
+import { Highlight } from './Highlight.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from '../../../src/types.ts';
 import type { Model } from '../data.ts';
@@ -18,7 +19,7 @@ const COLUMNS: [string, string, (i: Item) => string | number][] = [
   ['score', 'Score', (i) => i.score!.total],
 ];
 
-export function TableView({ model, test, openId, onOpen }: { model: Model; test: (i: Item) => boolean; openId: string | null; onOpen: (id: string) => void }) {
+export function TableView({ model, test, query, openId, onOpen }: { model: Model; test: (i: Item) => boolean; query: string; openId: string | null; onOpen: (id: string) => void }) {
   const [sort, setSort] = useState({ key: 'score', dir: -1 });
   const selRef = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
@@ -43,10 +44,10 @@ export function TableView({ model, test, openId, onOpen }: { model: Model; test:
         </thead>
         <tbody>
           {rows.map((i) => (
-            <tr key={i.id} data-id={i.id} title={i.id} ref={i.id === openId ? selRef : undefined} className={i.id === openId ? 'sel' : ''} onClick={() => onOpen(i.id)}>
+            <tr key={i.id} data-id={i.id} title={i.id} ref={i.id === openId ? selRef : undefined} aria-selected={i.id === openId} className={i.id === openId ? 'sel' : ''} onClick={() => onOpen(i.id)}>
               <td>
                 {i.parentId && <span className="dim2">↳ </span>}
-                {i.name}
+                <Highlight text={i.name} query={query} />
               </td>
               <td>{i.kind}</td>
               <td className="dim opt">{whereLabel(i)}</td>

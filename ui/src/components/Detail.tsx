@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Item } from '../../../src/types.ts';
-import { isReviewed, type Model, type ReviewedStore } from '../data.ts';
-import { ago, reasonLevel, reasonText, usageLabel, whereLabel } from '../format.ts';
+import { isReviewed, type Model, primaryCommand, type ReviewedStore } from '../data.ts';
+import { ago, bySeverity, reasonLevel, reasonParts, usageLabel, whereLabel } from '../format.ts';
 import { InfoTip } from './InfoTip.tsx';
 
 const PART_COLOR: Record<string, string> = {
@@ -59,6 +59,43 @@ function Description({ text }: { text?: string }) {
   );
 }
 
+const REASONS_SHOWN = 5;
+
+function RiskSignals({ reasons }: { reasons: string[] }) {
+  const [all, setAll] = useState(false);
+  const sorted = bySeverity(reasons);
+  const counts = Object.entries(Object.groupBy(sorted, reasonLevel)).map(([level, l]) => `${l!.length} ${level}`);
+  return (
+    <>
+      <h3>Risk signals · {counts.join(' · ')}</h3>
+      {(all ? sorted : sorted.slice(0, REASONS_SHOWN)).map((r) => {
+        const { text, code, from } = reasonParts(r);
+        return (
+          <div key={r} className="reason">
+            <span className={`chip risk r-${reasonLevel(r)}`}>{reasonLevel(r)}</span>
+            <div className="min0">
+              <div>
+                {text}
+                {from && <span className="dim2"> · {from}</span>}
+              </div>
+              {code && (
+                <code className="hookcmd" title={code}>
+                  {code}
+                </code>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {sorted.length > REASONS_SHOWN && (
+        <button className="more" onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${sorted.length}`}
+        </button>
+      )}
+    </>
+  );
+}
+
 export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed, onClose }: Props) {
   if (!item) return <div className="detail dim pad">Nothing to review.</div>;
   const now = model.snap.createdAt;
@@ -66,6 +103,7 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
   const kidGroups = Object.entries(Object.groupBy(kids, (k) => k.kind));
   const parent = item.parentId ? model.byId.get(item.parentId) : undefined;
   const done = isReviewed(item, reviewed);
+  const primary = primaryCommand(item);
   // The shadowing note repeats the "Not loaded" line shown above it.
   const notes = item.shadowedBy ? item.notes.filter((n) => !n.includes('not loaded')) : item.notes;
   const score = item.score ?? { total: 0, parts: [] };
@@ -170,17 +208,7 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
         </p>
       )}
 
-      {risk.reasons.length > 0 && (
-        <>
-          <h3>Risk signals</h3>
-          {risk.reasons.map((r) => (
-            <div key={r} className="reason">
-              <span className={`chip risk r-${reasonLevel(r)}`}>{reasonLevel(r)}</span>
-              <span>{reasonText(r)}</span>
-            </div>
-          ))}
-        </>
-      )}
+      {risk.reasons.length > 0 && <RiskSignals reasons={risk.reasons} />}
 
       {kidGroups.length > 0 && (
         <>
@@ -218,7 +246,7 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
       )}
 
       <h3>Actions</h3>
-      {item.commands.map((c, n) => {
+      {item.commands.map((c) => {
         const isLink = /^https?:\/\//.test(c.command);
         return (
           <div key={c.label} className="cmd">
@@ -230,7 +258,7 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
               </a>
             ) : (
               <button onClick={() => onCopy(c.command)}>
-                Copy {n === 0 && <kbd>c</kbd>}
+                Copy {c === primary && <kbd>c</kbd>}
               </button>
             )}
           </div>

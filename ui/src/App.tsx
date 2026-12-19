@@ -57,6 +57,7 @@ export function App({ snap }: { snap: Snapshot }) {
     [model, query, kinds, risks, reviewed, showReviewed],
   );
   const sel = Math.min(selected, Math.max(0, list.length - 1));
+  const openItem = openId ? model.byId.get(openId) : undefined;
 
   useEffect(() => {
     if (initial.tab !== 'review' || !initial.id) return;
@@ -123,8 +124,9 @@ export function App({ snap }: { snap: Snapshot }) {
       } else if (tab === 'review' && (e.key === 'k' || e.key === 'ArrowUp')) {
         e.preventDefault();
         setSelected(Math.max(0, sel - 1));
-      } else if (tab === 'review' && e.key === 'c') {
-        const cmd = list[sel] && primaryCommand(list[sel]);
+      } else if (e.key === 'c') {
+        const item = tab === 'review' ? list[sel] : openItem;
+        const cmd = item && primaryCommand(item);
         if (cmd) copy(cmd.command);
       } else if (tab === 'review' && e.key === 'e' && list[sel]) {
         toggleReviewed(list[sel]);
@@ -139,7 +141,6 @@ export function App({ snap }: { snap: Snapshot }) {
   const changed = ch && ch.added.length + ch.removed.length + ch.updated.length + ch.hashChanged.length > 0;
   const scanAgeDays = Math.floor((Date.now() - Date.parse(snap.createdAt)) / 86_400_000);
   const scanStale = scanAgeDays >= STALE_SCAN_DAYS;
-  const openItem = openId ? model.byId.get(openId) : undefined;
   const detailProps = { model, onCopy: copy, onOpen: open, reviewed, onToggleReviewed: toggleReviewed };
 
   return (
@@ -227,6 +228,7 @@ export function App({ snap }: { snap: Snapshot }) {
             onShowReviewed={setShowReviewed}
             isReviewed={(i) => isReviewed(i, reviewed)}
             detail={<Detail key={list[sel]?.id} item={list[sel]} {...detailProps} />}
+            query={query.toLowerCase()}
             filtered={kinds.size + risks.size > 0 || !!query}
             onClearFilters={() => {
               setKinds(new Set());
@@ -239,7 +241,7 @@ export function App({ snap }: { snap: Snapshot }) {
         {tab !== 'review' && (
           <div className={openItem ? 'split' : 'full'}>
             {tab === 'tree' && <TreeView model={model} test={test} openId={openId} onOpen={setOpenId} />}
-            {tab === 'table' && <TableView model={model} test={test} openId={openId} onOpen={setOpenId} />}
+            {tab === 'table' && <TableView model={model} test={test} query={query.toLowerCase()} openId={openId} onOpen={setOpenId} />}
             {openItem && <Detail key={openItem.id} item={openItem} {...detailProps} onClose={() => setOpenId(null)} />}
           </div>
         )}
