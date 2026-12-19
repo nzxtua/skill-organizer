@@ -186,3 +186,10 @@ td.g0 { color: var(--crit); } td.g1 { color: var(--high); } td.g2 { color: var(-
 .theme-btn { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 6px; color: var(--fg3); }
 .theme-btn:hover, .theme-btn:focus-visible { color: var(--fg); background: var(--bg3); outline: none; }
 html { transition: background-color .2s; }
+.tip p { margin: 0; color: var(--fg2); }
+.tip dl { display: grid; gap: 2px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.tip dl > div { display: grid; grid-template-columns: 88px 1fr; gap: 10px; padding: 3px 6px; margin: 0 -6px; border-radius: 5px; }
+.tip dt { font-weight: 600; color: var(--fg); }
+.tip dd { margin: 0; color: var(--fg2); }
+.tip .now { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 2px 0 var(--accent); }
+.tip .now dd { color: var(--fg); }

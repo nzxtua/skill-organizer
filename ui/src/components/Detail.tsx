@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Item } from '../../../src/types.ts';
 import { isReviewed, type Model, primaryCommand, type ReviewedStore } from '../data.ts';
 import { ago, bySeverity, reasonLevel, reasonParts, usageLabel, whereLabel } from '../format.ts';
-import { InfoTip } from './InfoTip.tsx';
+import { type Help, InfoTip } from './InfoTip.tsx';
 
 const PART_COLOR: Record<string, string> = {
   'critical risk': 'var(--crit)',
@@ -14,22 +14,54 @@ const PART_COLOR: Record<string, string> = {
   'changed silently': 'var(--crit)',
 };
 
-const FIELD_HELP: Record<string, string> = {
-  Scope:
-    'Where it applies. user: every project. project: one repo (committed). local: one repo, only for you. plugin: comes from an installed plugin. synced: pushed from your claude.ai account. builtin: ships with the app.',
-  Source: 'The marketplace it was installed from. Falls back to the trust tier when there is none (e.g. your own files).',
-  'Trust tier':
-    'How vetted the source is. official: Anthropic. reviewed: third-party, listed in an Anthropic-run marketplace. community: any other marketplace. local: your own files. synced: from claude.ai. unknown: could not be determined.',
-  Author: 'Author declared in the plugin or marketplace manifest. Not verified.',
-  Version: 'Version from the manifest. "unknown" means the author did not publish one, so updates are tracked by content hash only.',
-  Installed: 'When it was first installed or added on this machine.',
-  Updated: 'When it was last updated, as recorded by the plugin manager when available.',
-  Usage:
-    'From Claude Code usage counters. used: within 30 days. unused since: last use was over 30 days ago. never used: no recorded use. usage not tracked: this type has no counters (e.g. MCP servers, hooks).',
-  Status: 'Whether it is enabled. For MCP servers this also reflects the T3 Code "disabled" list.',
-  Freshness:
-    'Installed version vs the latest known one, compared offline against marketplace data. outdated: a newer version exists. current: up to date. unknown: no reliable data to compare.',
-  Path: 'Where the files live on disk.',
+const FIELD_HELP: Record<string, Help> = {
+  Scope: {
+    about: 'Where it applies.',
+    values: [
+      ['user', 'every project'],
+      ['project', 'one repo, committed'],
+      ['local', 'one repo, only for you'],
+      ['plugin', 'comes from an installed plugin'],
+      ['synced', 'pushed from your claude.ai account'],
+      ['builtin', 'ships with the app'],
+    ],
+  },
+  Source: { about: 'The marketplace it was installed from. Falls back to the trust tier when there is none (e.g. your own files).' },
+  'Trust tier': {
+    about: 'How vetted the source is.',
+    values: [
+      ['official', 'Anthropic'],
+      ['reviewed', 'third-party, listed in an Anthropic-run marketplace'],
+      ['community', 'any other marketplace'],
+      ['local', 'your own files'],
+      ['synced', 'from claude.ai'],
+      ['unknown', 'could not be determined'],
+    ],
+  },
+  Author: { about: 'Author declared in the plugin or marketplace manifest. Not verified.' },
+  Version: { about: 'Version from the manifest. "unknown" means the author did not publish one, so updates are tracked by content hash only.' },
+  Installed: { about: 'When it was first installed or added on this machine.' },
+  Updated: { about: 'When it was last updated, as recorded by the plugin manager when available.' },
+  Usage: {
+    about: 'From Claude Code usage counters.',
+    values: [
+      ['used', 'within 30 days'],
+      ['unused since', 'last use was over 30 days ago'],
+      ['never used', 'no recorded use'],
+      ['new', 'installed recently, not used yet'],
+      ['usage not tracked', 'this type has no counters (e.g. MCP servers, hooks)'],
+    ],
+  },
+  Status: { about: 'Whether it is enabled. For MCP servers this also reflects the T3 Code "disabled" list.' },
+  Freshness: {
+    about: 'Installed version vs the latest known one, compared offline against marketplace data.',
+    values: [
+      ['outdated', 'a newer version exists'],
+      ['current', 'up to date'],
+      ['unknown', 'no reliable data to compare'],
+    ],
+  },
+  Path: { about: 'Where the files live on disk.' },
 };
 
 interface Props {
@@ -182,7 +214,7 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
           <div key={label} style={span ? { gridColumn: `span ${span}` } : undefined}>
             <label>
               {label}
-              {FIELD_HELP[label] && <InfoTip text={FIELD_HELP[label]} />}
+              {FIELD_HELP[label] && <InfoTip help={FIELD_HELP[label]} current={typeof value === 'string' ? value : undefined} />}
             </label>
             <span title={typeof value === 'string' ? value : undefined}>{value}</span>
           </div>
