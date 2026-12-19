@@ -6,6 +6,7 @@ import { TableView } from './components/TableView.tsx';
 import { TreeView } from './components/TreeView.tsx';
 import { Detail } from './components/Detail.tsx';
 import { FilterBar } from './components/FilterBar.tsx';
+import { ThemeToggle } from './components/ThemeToggle.tsx';
 import { buildModel, type Filters, fingerprint, isReviewed, passes, primaryCommand, type ReviewedStore } from './data.ts';
 import { ago } from './format.ts';
 
@@ -189,6 +190,7 @@ export function App({ snap }: { snap: Snapshot }) {
         <span className="meta">
           {kindCount('plugin')} plugins · {kindCount('skill')} skills · {kindCount('mcp')} MCP · {snap.projects.length} projects
         </span>
+        <ThemeToggle />
       </header>
 
       {(changed || scanStale || snap.warnings.length > 0) && (
