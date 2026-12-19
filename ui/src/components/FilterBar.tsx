@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Item, ItemKind, RiskLevel } from '../../../src/types.ts';
 import { type Filters, passes } from '../data.ts';
 
@@ -11,7 +12,7 @@ const toggle = <T,>(set: Set<T>, v: T) => {
 };
 
 /** Risk and kind chips. Each count shows how many items the chip would add with the other filters kept. */
-export function FilterBar({ items, filters, onChange }: { items: Item[]; filters: Filters; onChange: (f: Filters) => void }) {
+export function FilterBar({ items, filters, onChange, extra }: { items: Item[]; filters: Filters; onChange: (f: Filters) => void; extra?: ReactNode }) {
   const count = <T,>(facet: 'kind' | 'risk', key: (i: Item) => T) => {
     const m = new Map<T, number>();
     for (const i of items) if (passes(i, filters, facet)) m.set(key(i), (m.get(key(i)) ?? 0) + 1);
@@ -50,11 +51,14 @@ export function FilterBar({ items, filters, onChange }: { items: Item[]; filters
           Clear
         </button>
       )}
-      {(active || filters.query) && (
-        <span className="shown">
-          {shown} of {items.length}
-        </span>
-      )}
+      <span className="filters-end">
+        {(active || filters.query) && (
+          <span className="shown">
+            {shown} of {items.length}
+          </span>
+        )}
+        {extra}
+      </span>
     </div>
   );
 }

@@ -63,6 +63,7 @@ Skill Organizer answers all four questions in one local page. It never changes a
 ### Browsing
 - **Four views.** *Review* (the queue), *Tree* (source → plugin → contents), *All* (a sortable table) and *Context* (the treemap).
 - **Filters.** Risk and kind chips show live counts. Search matches name, author, scope, project and description, and highlights the match.
+- **Export.** Copy the rows on screen as a Markdown table, or download them as CSV. Both keep the current filters.
 - **Command palette.** `Ctrl+K` jumps to any extension by a few letters of its name, or runs an action.
 - **Keyboard first.** `j`/`k` move, `c` copies the main action, `e` marks reviewed, `p` adds to the plan, `/` searches, `1`–`4` switch tabs and `Esc` closes.
 - **Linkable state.** The URL hash keeps the current tab and item, so a reload returns you to the same place.

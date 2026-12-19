@@ -94,3 +94,33 @@ export function planScript(items: Item[]): string {
 }
 
 export const tokensLabel = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
+const EXPORT_COLUMNS: [string, (i: Item, m: Model) => string | number][] = [
+  ['Name', (i) => i.name],
+  ['Kind', (i) => i.kind],
+  ['Scope', (i) => i.scope],
+  ['Parent', (i, m) => (i.parentId ? (m.byId.get(i.parentId)?.name ?? '') : '')],
+  ['Risk', (i) => i.risk?.level ?? ''],
+  ['Usage', (i) => i.usageStatus ?? ''],
+  ['Score', (i) => i.score?.total ?? 0],
+  ['Tokens', (i, m) => m.tokens.get(i.id) ?? 0],
+  ['Version', (i) => i.version ?? ''],
+  ['Path', (i) => i.path ?? ''],
+];
+
+/** RFC 4180 CSV: fields with commas, quotes or line breaks are quoted, inner quotes doubled. */
+export function toCsv(items: Item[], model: Model): string {
+  const cell = (v: string | number) => (/[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  return [EXPORT_COLUMNS.map(([h]) => h), ...items.map((i) => EXPORT_COLUMNS.map(([, get]) => get(i, model)))].map((r) => r.map(cell).join(',')).join('\r\n');
+}
+
+/** A GitHub-flavored Markdown table, without the path column, for pasting into notes or issues. */
+export function toMarkdown(items: Item[], model: Model): string {
+  const cols = EXPORT_COLUMNS.filter(([h]) => h !== 'Path');
+  const cell = (v: string | number) => String(v).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  return [
+    `| ${cols.map(([h]) => h).join(' | ')} |`,
+    `|${cols.map(() => ' --- ').join('|')}|`,
+    ...items.map((i) => `| ${cols.map(([, get]) => cell(get(i, model))).join(' | ')} |`),
+  ].join('\n');
+}

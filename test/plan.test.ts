@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Item } from '../src/types.ts';
-import { buildModel, contextTokens, planScript } from '../ui/src/data.ts';
+import { buildModel, contextTokens, planScript, toCsv, toMarkdown } from '../ui/src/data.ts';
 
 const item = (over: Partial<Item> & Pick<Item, 'id' | 'kind' | 'name'>): Item => ({
   scope: 'user', tier: 'community', enabled: true, notes: [], facts: {}, commands: [], ...over,
@@ -28,4 +28,17 @@ test('the plan script runs shell actions and leaves links as comments', () => {
   ]);
   const lines = script.split('\n').filter((l) => !l.startsWith('# Skill'));
   assert.deepEqual(lines, ['claude plugin uninstall aws', '# ctx: Remove on claude.ai at https://claude.ai/customize']);
+});
+
+test('CSV export quotes fields with commas or quotes, so a spreadsheet keeps the columns', () => {
+  const tricky = item({ id: 'x', kind: 'skill', name: 'say "hi", twice' });
+  const [header, row] = toCsv([tricky], model([tricky])).split('\r\n');
+  assert.equal(header.split(',').length, row.replace(/"[^"]*(""[^"]*)*"/g, 'Q').split(',').length);
+  assert.ok(row.startsWith('"say ""hi"", twice",skill,'));
+});
+
+test('Markdown export escapes pipes so a name cannot break the table', () => {
+  const piped = item({ id: 'y', kind: 'command', name: 'a|b' });
+  const lines = toMarkdown([piped], model([piped])).split('\n');
+  assert.equal(lines[2].split(/(?<!\\)\|/).length, lines[0].split('|').length);
 });

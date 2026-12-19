@@ -10,7 +10,7 @@ import { ThemeToggle } from './components/ThemeToggle.tsx';
 import { PlanDock } from './components/PlanDock.tsx';
 import { ContextView } from './components/ContextView.tsx';
 import { Palette, type PaletteAction } from './components/Palette.tsx';
-import { buildModel, type Filters, fingerprint, isReviewed, passes, planScript, primaryCommand, type ReviewedStore, tokensLabel } from './data.ts';
+import { buildModel, type Filters, fingerprint, isReviewed, passes, planScript, primaryCommand, type ReviewedStore, tokensLabel, toCsv, toMarkdown } from './data.ts';
 import { ago } from './format.ts';
 
 type Tab = 'review' | 'tree' | 'table' | 'context';
@@ -191,12 +191,27 @@ export function App({ snap }: { snap: Snapshot }) {
       if (tab === 'review') setTab('table');
     }
   };
+  // What an export holds: the rows the current tab shows.
+  const exportItems = tab === 'review' ? list : snap.items.filter(test);
+  const copyMarkdown = () => {
+    void navigator.clipboard.writeText(toMarkdown(exportItems, model));
+    setToast(`Copied ${exportItems.length} rows as Markdown`);
+  };
+  const downloadCsv = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toCsv(exportItems, model)], { type: 'text/csv' }));
+    a.download = `skill-organizer-${snap.createdAt.slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
   const paletteActions: PaletteAction[] = [
     ...TABS.map((t, k) => ({ label: `Go to ${TAB_LABELS[t]}`, hint: `${k + 1}`, run: () => setTab(t) })),
     ...(planItems.length ? [{ label: 'Copy cleanup script', hint: `${planItems.length} in plan`, run: () => copy(planScript(planItems)) }] : []),
     ...(kinds.size + risks.size > 0 || query
       ? [{ label: 'Clear filters', run: () => (setKinds(new Set()), setRisks(new Set()), setQuery('')) }]
       : []),
+    { label: 'Copy as Markdown table', hint: `${exportItems.length} rows`, run: copyMarkdown },
+    { label: 'Download CSV', hint: `${exportItems.length} rows`, run: downloadCsv },
     { label: showReviewed ? 'Hide reviewed items' : 'Show reviewed items', hint: `${reviewedCount} reviewed`, run: () => setShowReviewed(!showReviewed) },
   ];
   const detailProps = { model, onCopy: copy, onOpen: open, reviewed, onToggleReviewed: toggleReviewed, inPlan, onTogglePlan: togglePlan };
@@ -285,6 +300,16 @@ export function App({ snap }: { snap: Snapshot }) {
           setRisks(f.risks);
           setSelected(0);
         }}
+        extra={
+          <span className="export" aria-label="Export the rows shown">
+            <button onClick={copyMarkdown} title="Copy the rows shown as a Markdown table">
+              Copy MD
+            </button>
+            <button onClick={downloadCsv} title="Download the rows shown as CSV">
+              CSV ↓
+            </button>
+          </span>
+        }
       />
 
       <main>

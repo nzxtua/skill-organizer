@@ -256,3 +256,23 @@ html { transition: background-color .2s; }
 .progress b { color: var(--fg); font-weight: 600; }
 .progress-bar { flex: 1; max-width: 180px; height: 4px; border-radius: 2px; background: var(--bg3); overflow: hidden; }
 .progress-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .3s ease; }
+
+.filters-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.filters-end .shown { margin-left: 0; }
+.export { display: flex; border: 1px solid var(--line2); border-radius: 6px; overflow: hidden; }
+.export button { padding: 3px 9px; font-size: 11px; color: var(--fg2); }
+.export button + button { border-left: 1px solid var(--line2); }
+.export button:hover { color: var(--fg); background: var(--bg3); }
+.tok { margin-left: auto; flex: none; font: 11px var(--mono); color: var(--fg3); padding-left: 12px; }
+
+@media (max-width: 900px) {
+  header { flex-wrap: wrap; gap: 10px 14px; }
+  .search { order: 3; width: 100%; margin-left: 0; }
+  .review, .split { grid-template-columns: 1fr; grid-template-rows: minmax(200px, 40%) 1fr; }
+  .list, .split > .tree, .split > .table { border-right: 0; border-bottom: 1px solid var(--line); }
+  .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meta-grid > div[style] { grid-column: span 2 !important; }
+  .keys { display: none; }
+  .plan { right: 10px; left: 10px; width: auto; }
+}
+.leaf .lname { flex: none; white-space: nowrap; }
