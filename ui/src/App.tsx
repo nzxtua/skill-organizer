@@ -23,6 +23,13 @@ const loadReviewed = (): ReviewedStore => {
   }
 };
 
+/** `#/<tab>/<item id>`: keeps the view across reloads and makes it linkable. */
+const readHash = (): { tab: Tab; id: string | null } => {
+  const [, t, ...rest] = location.hash.split('/');
+  const id = rest.length ? decodeURIComponent(rest.join('/')) : null;
+  return { tab: TABS.includes(t as Tab) ? (t as Tab) : 'review', id };
+};
+
 const isTyping = () => {
   const el = document.activeElement as HTMLElement | null;
   return !!el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable);
@@ -30,7 +37,8 @@ const isTyping = () => {
 
 export function App({ snap }: { snap: Snapshot }) {
   const model = useMemo(() => buildModel(snap), [snap]);
-  const [tab, setTab] = useState<Tab>('review');
+  const initial = useMemo(readHash, []);
+  const [tab, setTab] = useState<Tab>(initial.tab);
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState(new Set<ItemKind>());
   const [risks, setRisks] = useState(new Set<RiskLevel>());
@@ -38,7 +46,7 @@ export function App({ snap }: { snap: Snapshot }) {
   const test = (i: Item) => passes(i, filters);
   const [selected, setSelected] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initial.tab === 'review' ? null : initial.id);
   const [reviewed, setReviewed] = useState(loadReviewed);
   const [showReviewed, setShowReviewed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -49,6 +57,18 @@ export function App({ snap }: { snap: Snapshot }) {
     [model, query, kinds, risks, reviewed, showReviewed],
   );
   const sel = Math.min(selected, Math.max(0, list.length - 1));
+
+  useEffect(() => {
+    if (initial.tab !== 'review' || !initial.id) return;
+    const idx = list.findIndex((i) => i.id === initial.id);
+    if (idx >= 0) setSelected(idx);
+    // Only on first render: later selection changes come from the user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const hashId = tab === 'review' ? list[sel]?.id : openId;
+  useEffect(() => {
+    history.replaceState(null, '', `#/${tab}${hashId ? `/${encodeURIComponent(hashId)}` : ''}`);
+  }, [tab, hashId]);
 
   const toggleReviewed = (i: Item) => {
     const next = { ...reviewed };
@@ -157,8 +177,7 @@ export function App({ snap }: { snap: Snapshot }) {
           <kbd>/</kbd>
         </label>
         <span className="meta">
-          {kindCount('plugin')} plugins · {kindCount('skill')} skills · {kindCount('mcp')} MCP · {snap.projects.length} projects · scanned{' '}
-          {new Date(snap.createdAt).toLocaleString()}
+          {kindCount('plugin')} plugins · {kindCount('skill')} skills · {kindCount('mcp')} MCP · {snap.projects.length} projects
         </span>
       </header>
 
@@ -207,7 +226,13 @@ export function App({ snap }: { snap: Snapshot }) {
             showReviewed={showReviewed}
             onShowReviewed={setShowReviewed}
             isReviewed={(i) => isReviewed(i, reviewed)}
-            detail={<Detail item={list[sel]} {...detailProps} />}
+            detail={<Detail key={list[sel]?.id} item={list[sel]} {...detailProps} />}
+            filtered={kinds.size + risks.size > 0 || !!query}
+            onClearFilters={() => {
+              setKinds(new Set());
+              setRisks(new Set());
+              setQuery('');
+            }}
             now={snap.createdAt}
           />
         )}
@@ -215,12 +240,13 @@ export function App({ snap }: { snap: Snapshot }) {
           <div className={openItem ? 'split' : 'full'}>
             {tab === 'tree' && <TreeView model={model} test={test} openId={openId} onOpen={setOpenId} />}
             {tab === 'table' && <TableView model={model} test={test} openId={openId} onOpen={setOpenId} />}
-            {openItem && <Detail item={openItem} {...detailProps} onClose={() => setOpenId(null)} />}
+            {openItem && <Detail key={openItem.id} item={openItem} {...detailProps} onClose={() => setOpenId(null)} />}
           </div>
         )}
       </main>
 
-      <footer className="keys">
+      <footer className="statusbar">
+        <div className="keys">
         <span>
           <kbd>j</kbd>
           <kbd>k</kbd> move
@@ -238,6 +264,14 @@ export function App({ snap }: { snap: Snapshot }) {
           <kbd>1</kbd>
           <kbd>2</kbd>
           <kbd>3</kbd> tabs
+        </span>
+          <span>
+            <kbd>esc</kbd> close
+          </span>
+        </div>
+        <span className="scanned" title={new Date(snap.createdAt).toLocaleString()}>
+          Scanned {ago(snap.createdAt, new Date().toISOString())}
+          {snap.host.claudeVersion && ` · Claude Code ${snap.host.claudeVersion}`}
         </span>
       </footer>
       <div className={`toast ${toast ? 'on' : ''}`}>{toast}</div>

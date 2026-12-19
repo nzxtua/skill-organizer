@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Item } from '../../../src/types.ts';
 import { isReviewed, type Model, type ReviewedStore } from '../data.ts';
 import { ago, reasonLevel, reasonText, usageLabel, whereLabel } from '../format.ts';
@@ -41,6 +42,23 @@ interface Props {
   onClose?: () => void;
 }
 
+/** Long plugin descriptions are clamped to a few lines so the facts stay above the fold. */
+function Description({ text }: { text?: string }) {
+  const [more, setMore] = useState(false);
+  if (!text) return <p className="desc dim2">No description.</p>;
+  const long = text.length > 260;
+  return (
+    <div className="desc-wrap">
+      <p className={`desc ${long && !more ? 'clamp' : ''}`}>{text}</p>
+      {long && (
+        <button className="more" onClick={() => setMore(!more)}>
+          {more ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed, onClose }: Props) {
   if (!item) return <div className="detail dim pad">Nothing to review.</div>;
   const now = model.snap.createdAt;
@@ -48,6 +66,8 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
   const kidGroups = Object.entries(Object.groupBy(kids, (k) => k.kind));
   const parent = item.parentId ? model.byId.get(item.parentId) : undefined;
   const done = isReviewed(item, reviewed);
+  // The shadowing note repeats the "Not loaded" line shown above it.
+  const notes = item.shadowedBy ? item.notes.filter((n) => !n.includes('not loaded')) : item.notes;
   const score = item.score ?? { total: 0, parts: [] };
   const risk = item.risk ?? { level: 'low', reasons: [] };
 
@@ -117,7 +137,7 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
           </button>
         </div>
       )}
-      <p className="desc">{item.description ?? 'No description.'}</p>
+      <Description text={item.description} />
 
       <div className="meta-grid">
         {meta.map(([label, value, span]) => (
@@ -186,10 +206,10 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
         </>
       )}
 
-      {item.notes.length > 0 && (
+      {notes.length > 0 && (
         <>
           <h3>Notes</h3>
-          {item.notes.map((n) => (
+          {notes.map((n) => (
             <div key={n} className="dim">
               {n}
             </div>

@@ -14,6 +14,8 @@ interface Props {
   detail: ReactNode;
   now: string;
   onCopy: (text: string) => void;
+  filtered: boolean;
+  onClearFilters: () => void;
 }
 
 /** Shell commands that remove these items; links (claude.ai settings) are left out. */
@@ -23,7 +25,7 @@ const removeCommands = (rows: Item[]) =>
     .filter((c) => c && /Uninstall|Remove|Delete/.test(c.label) && !/^https?:\/\//.test(c.command))
     .map((c) => c!.command);
 
-export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now, onCopy }: Props) {
+export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now, onCopy, filtered, onClearFilters }: Props) {
   const selRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'nearest' });
@@ -76,7 +78,18 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
           );
         })}
         {list.length === 0 && (
-          <div className="dim pad">{reviewedCount > 0 && !showReviewed ? 'All caught up. Nothing left to review.' : 'Nothing matches.'}</div>
+          <div className="empty">
+            {filtered ? (
+              <>
+                <p>Nothing matches these filters.</p>
+                <button className="fclear" onClick={onClearFilters}>
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <p>{reviewedCount > 0 ? 'All caught up. Nothing left to review.' : 'Nothing to review.'}</p>
+            )}
+          </div>
         )}
         {reviewedCount > 0 && (
           <button className="show-reviewed" onClick={() => onShowReviewed(!showReviewed)}>
