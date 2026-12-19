@@ -83,7 +83,7 @@ Skill Organizer answers all four questions in one local page. It never changes a
 **You need** Node.js 24 or later, and Claude Code installed (`claude` on your `PATH`).
 
 ```bash
-git clone <this-repo> skill-organizer
+git clone https://github.com/nzxtua/skill-organizer.git
 cd skill-organizer
 npm install
 npm run build        # bundles the dashboard into dist/index.html
@@ -94,7 +94,7 @@ The report is one self-contained HTML file at `~/.skill-organizer/report.html`. 
 
 ### Use it from Claude Code
 
-Copy `skill/inventory` to `~/.claude/skills/inventory`. Then set the path in its `SKILL.md` to point at your clone. After that, ask Claude to *"review my extensions"* or run `/inventory`.
+Copy `skill/inventory` to `~/.claude/skills/inventory`. Then replace the placeholder path in its `SKILL.md` with the folder of your clone. After that, ask Claude to *"review my extensions"* or run `/inventory`.
 
 ## Usage
 

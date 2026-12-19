@@ -5,10 +5,10 @@ description: Scan installed Claude Code / T3 Code extensions (plugins, skills, M
 
 # inventory
 
-Run the read-only collector and open the dashboard:
+Run the read-only collector and open the dashboard. When you install this skill, replace the placeholder path with your clone's folder:
 
 ```bash
-npm --prefix "D:/XCode/skill-organizer" run inventory
+npm --prefix "<path to your skill-organizer clone>" run inventory
 ```
 
 - Add `-- --online` to also check npm for MCP server updates.
