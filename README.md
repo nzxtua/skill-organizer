@@ -9,6 +9,7 @@
   <img alt="Read-only" src="https://img.shields.io/badge/mode-read--only-8b7cff">
   <img alt="No runtime dependencies" src="https://img.shields.io/badge/runtime%20deps-0-5ee1c6">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20first-8b7cff">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-5ee1c6"></a>
 </p>
 
 <p align="center">
@@ -26,6 +27,7 @@
 - [Safety](#safety)
 - [Development](#development)
 - [Roadmap](#roadmap)
+- [License](#license)
 
 ## Why
 
@@ -55,7 +57,7 @@ Skill Organizer answers all four questions in one local page. It never changes a
 
 ### Cleanup
 - **Cleanup plan.** Press `p` on any item to collect it. The plan shows how many tokens per session the removals free, and **Copy script** gives you one shell script with all the remove commands.
-- **Copy actions.** Every item has ready commands such as `claude plugin uninstall …` and `claude mcp remove …`. For synced items, it gives a link to claude.ai, because a local delete comes back on the next sync.
+- **Copy actions.** Every item has ready commands such as `claude plugin uninstall …` and `claude mcp remove …`. For synced items, it links to the plugin's own page on claude.ai, because a local delete comes back on the next sync.
 - **Mark reviewed.** Press `e` to hide an item from the queue. The item returns if its version, its files or its risk reasons change.
 
 ### Browsing
@@ -148,3 +150,7 @@ Node runs the TypeScript sources directly, so there is no build step for the col
 - [ ] `--online` checks for GitHub-hosted skills and marketplaces, and for PyPI (`uvx`) servers
 - [ ] Context cost of MCP tool schemas
 - [ ] macOS and Linux scheduling
+
+## License
+
+[MIT](LICENSE)

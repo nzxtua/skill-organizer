@@ -2,6 +2,7 @@
   "name": "skill-organizer",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Read-only inventory of Claude Code / T3 Code extensions with outdated, usage and risk signals.",
   "type": "module",
   "engines": {

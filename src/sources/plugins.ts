@@ -37,6 +37,8 @@ export interface PluginContext {
   knownMarketplaces: Record<string, { source?: { source?: string } }>;
   directoryListings: any[];
   t3DisabledMcp: Set<string>;
+  /** Synced plugin name → its page on claude.ai. */
+  syncedPages: Map<string, string>;
 }
 
 export function loadPluginContext(env: Env, t3DisabledMcp: Set<string>): PluginContext {
@@ -46,6 +48,7 @@ export function loadPluginContext(env: Env, t3DisabledMcp: Set<string>): PluginC
     knownMarketplaces: readJson<any>(path.join(dir, 'known_marketplaces.json')) ?? {},
     directoryListings: readJson<any>(path.join(dir, 'plugin-directory-cache-v2.json'))?.listings ?? [],
     t3DisabledMcp,
+    syncedPages: syncedPages(path.join(dir, 'synced')),
   };
 }
 
@@ -136,7 +139,7 @@ export function readPlugins(rows: PluginRow[], ctx: PluginContext): Item[] {
     if (root && isDir(path.join(root, 'bin'))) plugin.facts.hasBin = true;
 
     if (scope === 'synced') {
-      plugin.commands.push({ label: 'Remove on claude.ai', command: 'https://claude.ai/customize' });
+      plugin.commands.push({ label: 'Remove on claude.ai', command: ctx.syncedPages.get(pluginName) ?? 'https://claude.ai/customize' });
       plugin.notes.push('Synced from claude.ai: a local delete comes back on the next sync.');
     } else {
       const s = scope === 'builtin' ? '' : ` -s ${scope}`;
@@ -183,4 +186,26 @@ export function readPlugins(rows: PluginRow[], ctx: PluginContext): Item[] {
     }
   }
   return items;
+}
+
+/**
+ * Each synced plugin's own claude.ai page. A synced folder is named by the plugin's claude.ai id
+ * (a `~gN` suffix marks the sync generation) and `<folder>.meta.json` beside it names its
+ * marketplace. Keyed by plugin name: the CLI gives no install path for a shadowed synced plugin.
+ */
+function syncedPages(syncedRoot: string): Map<string, string> {
+  const pages = new Map<string, string>();
+  for (const bucket of isDir(syncedRoot) ? fs.readdirSync(syncedRoot).filter((b) => !b.startsWith('.')) : []) {
+    const dir = path.join(syncedRoot, bucket);
+    if (!isDir(dir)) continue;
+    for (const metaFile of fs.readdirSync(dir).filter((f) => f.endsWith('.meta.json'))) {
+      const folder = metaFile.slice(0, -'.meta.json'.length);
+      const name = readJson<{ name?: string }>(path.join(dir, folder, '.claude-plugin', 'plugin.json'))?.name;
+      const marketplace = readJson<{ marketplace_name?: string }>(path.join(dir, metaFile))?.marketplace_name;
+      if (!name || !marketplace) continue;
+      const id = folder.replace(/~g\d+$/, '');
+      pages.set(name, `https://claude.ai/plugins/id/${encodeURIComponent(`${id}@${marketplace}`)}`);
+    }
+  }
+  return pages;
 }

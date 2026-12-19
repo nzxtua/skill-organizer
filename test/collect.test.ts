@@ -178,3 +178,11 @@ test('a manifest that names the default skills folder does not list its skills t
   const ids = snap.items.map((i) => i.id);
   assert.deepEqual(ids.filter((id, k) => ids.indexOf(id) !== k), []);
 });
+
+test("a synced plugin's remove action opens its own claude.ai page", async () => {
+  const snap = await collect(fixtureEnv());
+  const synced = find(snap, 'plugin:aws-core@synced');
+  assert.deepEqual(synced.commands, [
+    { label: 'Remove on claude.ai', command: 'https://claude.ai/plugins/id/0001-synced-aws%40anthropic-plugin-directory' },
+  ]);
+});
