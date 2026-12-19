@@ -8,11 +8,12 @@ import { Detail } from './components/Detail.tsx';
 import { FilterBar } from './components/FilterBar.tsx';
 import { ThemeToggle } from './components/ThemeToggle.tsx';
 import { PlanDock } from './components/PlanDock.tsx';
+import { ContextView } from './components/ContextView.tsx';
 import { buildModel, type Filters, fingerprint, isReviewed, passes, primaryCommand, type ReviewedStore, tokensLabel } from './data.ts';
 import { ago } from './format.ts';
 
-type Tab = 'review' | 'tree' | 'table';
-const TABS: Tab[] = ['review', 'tree', 'table'];
+type Tab = 'review' | 'tree' | 'table' | 'context';
+const TABS: Tab[] = ['review', 'tree', 'table', 'context'];
 
 const STORE_KEY = 'skill-organizer:reviewed';
 const STALE_SCAN_DAYS = 7;
@@ -130,7 +131,7 @@ export function App({ snap }: { snap: Snapshot }) {
       if (e.key === '/') {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (['1', '2', '3'].includes(e.key)) {
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
         setTab(TABS[+e.key - 1]);
       } else if (tab !== 'review' && (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         // Tree and All: walk the rows on screen, in screen order (sorting and folding included).
@@ -183,9 +184,15 @@ export function App({ snap }: { snap: Snapshot }) {
               ['review', 'Review', model.queue.length],
               ['tree', 'Tree', model.topLevel.length],
               ['table', 'All', snap.items.length],
+              ['context', 'Context', `~${tokensLabel(model.totalTokens)}`],
             ] as const
           ).map(([t, label, n]) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+            <button
+              key={t}
+              className={tab === t ? 'on' : ''}
+              onClick={() => setTab(t)}
+              title={t === 'context' ? 'Estimated tokens that skill, agent and command listings add to every session' : undefined}
+            >
               {label}
               <b>{n}</b>
             </button>
@@ -212,7 +219,6 @@ export function App({ snap }: { snap: Snapshot }) {
         </label>
         <span className="meta">
           {kindCount('plugin')} plugins · {kindCount('skill')} skills · {kindCount('mcp')} MCP · {snap.projects.length} projects
-          <span title="Estimated tokens that skill, agent and command listings add to every session"> · ~{tokensLabel(model.totalTokens)} tokens/session</span>
         </span>
         <ThemeToggle />
       </header>
@@ -277,6 +283,19 @@ export function App({ snap }: { snap: Snapshot }) {
         {tab !== 'review' && (
           <div className={openItem ? 'split' : 'full'}>
             {tab === 'tree' && <TreeView model={model} test={test} openId={openId} onOpen={setOpenId} />}
+            {tab === 'context' && (
+              <ContextView
+                model={model}
+                test={test}
+                openId={openId}
+                onOpen={setOpenId}
+                inPlan={inPlan}
+                onPlanAll={(items) => {
+                  savePlan([...plan, ...items.map((i) => i.id)]);
+                  setToast(`Added ${items.length} to plan`);
+                }}
+              />
+            )}
             {tab === 'table' && <TableView model={model} test={test} query={query.toLowerCase()} openId={openId} onOpen={setOpenId} />}
             {openItem && <Detail key={openItem.id} item={openItem} {...detailProps} onClose={() => setOpenId(null)} />}
           </div>
@@ -304,7 +323,8 @@ export function App({ snap }: { snap: Snapshot }) {
         <span>
           <kbd>1</kbd>
           <kbd>2</kbd>
-          <kbd>3</kbd> tabs
+          <kbd>3</kbd>
+          <kbd>4</kbd> tabs
         </span>
           <span>
             <kbd>esc</kbd> close
