@@ -101,6 +101,7 @@ export function App({ snap }: { snap: Snapshot }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.activeElement === searchRef.current && query) return setQuery('');
         if (isTyping()) return (document.activeElement as HTMLElement).blur();
         return setOpenId(null);
       }
@@ -128,8 +129,10 @@ export function App({ snap }: { snap: Snapshot }) {
         const item = tab === 'review' ? list[sel] : openItem;
         const cmd = item && primaryCommand(item);
         if (cmd) copy(cmd.command);
-      } else if (tab === 'review' && e.key === 'e' && list[sel]) {
-        toggleReviewed(list[sel]);
+      } else if (e.key === 'e') {
+        const item = tab === 'review' ? list[sel] : openItem;
+        // Only queue items can be reviewed: Detail shows the button for the same ones.
+        if (item?.score && !item.parentId) toggleReviewed(item);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -175,7 +178,13 @@ export function App({ snap }: { snap: Snapshot }) {
               setSelected(0);
             }}
           />
-          <kbd>/</kbd>
+          {query ? (
+            <button className="search-clear" aria-label="Clear filter" onClick={() => setQuery('')}>
+              ×
+            </button>
+          ) : (
+            <kbd>/</kbd>
+          )}
         </label>
         <span className="meta">
           {kindCount('plugin')} plugins · {kindCount('skill')} skills · {kindCount('mcp')} MCP · {snap.projects.length} projects

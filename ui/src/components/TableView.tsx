@@ -1,7 +1,7 @@
 import { Highlight } from './Highlight.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from '../../../src/types.ts';
-import type { Model } from '../data.ts';
+import { type Model, QUEUE_GROUPS } from '../data.ts';
 import { ago, usageLabel, whereLabel } from '../format.ts';
 
 const LEVELS = ['low', 'medium', 'high', 'critical'];
@@ -35,9 +35,11 @@ export function TableView({ model, test, query, openId, onOpen }: { model: Model
         <thead>
           <tr>
             {COLUMNS.map(([key, label]) => (
-              <th key={key} className={opt(key)} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : -1 })}>
-                {label}
-                {sort.key === key && (sort.dir > 0 ? ' ↑' : ' ↓')}
+              <th key={key} className={opt(key)} aria-sort={sort.key === key ? (sort.dir > 0 ? 'ascending' : 'descending') : undefined}>
+                <button onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : -1 })}>
+                  {label}
+                  {sort.key === key && (sort.dir > 0 ? ' ↑' : ' ↓')}
+                </button>
               </th>
             ))}
           </tr>
@@ -58,7 +60,7 @@ export function TableView({ model, test, query, openId, onOpen }: { model: Model
               <td className="dim">{usageLabel(i, now)}</td>
               <td className="opt">{i.outdated?.status === 'outdated' ? <span className="accent2">update</span> : <span className="dim2">{i.outdated?.status ?? '—'}</span>}</td>
               <td className="dim opt">{ago(i.updatedAt, now)}</td>
-              <td className="mono">{i.score!.total}</td>
+              <td className={`mono g${QUEUE_GROUPS.findIndex(([, inGroup]) => inGroup(i.score!.total))}`}>{i.score!.total}</td>
             </tr>
           ))}
         </tbody>

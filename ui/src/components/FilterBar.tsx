@@ -20,6 +20,7 @@ export function FilterBar({ items, filters, onChange }: { items: Item[]; filters
   const riskCounts = count('risk', (i) => i.risk?.level ?? 'low');
   const kindCounts = count('kind', (i) => i.kind);
   const active = filters.kinds.size + filters.risks.size > 0;
+  const shown = items.filter((i) => passes(i, filters)).length;
 
   return (
     <div className="filters">
@@ -48,6 +49,11 @@ export function FilterBar({ items, filters, onChange }: { items: Item[]; filters
         <button className="fclear" onClick={() => onChange({ ...filters, kinds: new Set(), risks: new Set() })}>
           Clear
         </button>
+      )}
+      {(active || filters.query) && (
+        <span className="shown">
+          {shown} of {items.length}
+        </span>
       )}
     </div>
   );
