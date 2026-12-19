@@ -1,0 +1,32 @@
+{
+  "name": "skill-organizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only inventory of Claude Code / T3 Code extensions with outdated, usage and risk signals.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "collect": "node src/cli.ts",
+    "inventory": "node src/cli.ts --open",
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "schedule": "node scripts/schedule.ts",
+    "unschedule": "node scripts/schedule.ts --remove"
+  },
+  "devDependencies": {
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

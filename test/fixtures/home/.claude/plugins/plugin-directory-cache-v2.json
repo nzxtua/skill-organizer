@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "fetchedAt": "2026-12-18T00:14:00.000Z",
+  "listings": [
+    {
+      "name": "aws-core",
+      "release": { "version": "1.4.0" },
+      "source": { "type": "directory", "repository": { "url": "https://github.com/aws/agent-toolkit-for-aws", "path": "plugins/aws-core", "reviewed_commit": "4c06dbb890a10000000000000000000000000000" } },
+      "checks": { "review": { "state": "done", "by": { "type": "partner" } } }
+    }
+  ]
+}

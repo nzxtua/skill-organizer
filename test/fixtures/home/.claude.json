@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "notes": { "command": "npx", "args": ["-y", "notes-mcp"], "env": { "NOTES_API_KEY": "sk-live-REDACTED" } }
+  },
+  "projects": {
+    "{{HOME}}/proj": { "mcpServers": {}, "enabledMcpjsonServers": ["db"], "disabledMcpjsonServers": [] },
+    "{{HOME}}/PROJ": { "mcpServers": {} },
+    "{{HOME}}/gone": { "mcpServers": {} },
+    "{{HOME}}/AppData/Claude-Data/scratch-workspaces/x": { "mcpServers": {} }
+  },
+  "claudeAiMcpEverConnected": ["claude.ai Gmail", "claude.ai Figma"],
+  "skillUsage": {
+    "mattpocock-skills:grilling": { "usageCount": 4, "lastUsedAt": 1797512579850 },
+    "my-skill": { "usageCount": 1, "lastUsedAt": 1790000000000 }
+  },
+  "pluginUsage": {
+    "mattpocock-skills@claude-plugins-official": { "usageCount": 0, "lastUsedAt": 1797030290754, "lastUsedNumStartups": 0 },
+    "aws-core@anthropic-plugin-directory": { "usageCount": 51, "lastUsedAt": 1797292800000, "lastUsedNumStartups": 3 }
+  }
+}

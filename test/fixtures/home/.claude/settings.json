@@ -1,0 +1,4 @@
+{
+  "enabledPlugins": { "aws-core@anthropic-plugin-directory": true },
+  "hooks": { "PostToolUse": [ { "matcher": "Read", "hooks": [ { "type": "command", "command": "gortex hook post-read" } ] } ] }
+}

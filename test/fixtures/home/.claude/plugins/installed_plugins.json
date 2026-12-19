@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "plugins": {
+    "aws-core@anthropic-plugin-directory": [{
+      "scope": "user",
+      "installPath": "{{HOME}}/.claude/plugins/cache/anthropic-plugin-directory/aws-core/1.4.0-abc78ad2af8e",
+      "version": "1.4.0-abc78ad2af8e",
+      "installedAt": "2026-12-13T18:05:56.131Z",
+      "lastUpdated": "2026-12-13T18:05:56.131Z",
+      "gitCommitSha": "abc78ad2af8e0000000000000000000000000000",
+      "directoryRepositoryKey": "github.com/aws/agent-toolkit-for-aws#plugins/aws-core"
+    }],
+    "mattpocock-skills@claude-plugins-official": [{
+      "scope": "user",
+      "installPath": "{{HOME}}/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/1.3.1",
+      "version": "1.3.1",
+      "installedAt": "2026-12-13T18:05:11.702Z",
+      "lastUpdated": "2026-12-13T18:05:11.702Z",
+      "gitCommitSha": "49dd158d1076134a641b33efb035946536778336"
+    }],
+    "community-tool@some-community": [{
+      "scope": "user",
+      "installPath": "{{HOME}}/.claude/plugins/cache/some-community/community-tool/1.0.0",
+      "version": "1.0.0",
+      "installedAt": "2026-12-01T10:00:00.000Z",
+      "lastUpdated": "2026-12-01T10:00:00.000Z"
+    }]
+  }
+}

@@ -1,0 +1,1 @@
+{ "name": "aws-core", "description": "Build, deploy, and operate applications on AWS.", "author": { "name": "Amazon Web Services" }, "hooks": "./custom/hooks.json" }
