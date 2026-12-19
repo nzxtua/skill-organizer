@@ -141,7 +141,10 @@ export function readPlugins(rows: PluginRow[], ctx: PluginContext): Item[] {
     } else {
       const s = scope === 'builtin' ? '' : ` -s ${scope}`;
       plugin.commands.push({ label: 'Disable', command: `claude plugin disable ${row.id}${s}` });
-      if (scope !== 'builtin') plugin.commands.push({ label: 'Uninstall', command: `claude plugin uninstall ${row.id}${s}` });
+      if (scope !== 'builtin') {
+        plugin.commands.push({ label: 'Uninstall', command: `claude plugin uninstall ${row.id}${s}` });
+        plugin.commands.push({ label: 'Update', command: `claude plugin update ${row.id}${s}` });
+      }
     }
     items.push(plugin);
 

@@ -5,6 +5,8 @@ import type { Item, RiskLevel } from './types.ts';
 
 export const STALE_AFTER_DAYS = 30;
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const maxLevel = (a: RiskLevel, b: RiskLevel) => (LEVELS.indexOf(a) >= LEVELS.indexOf(b) ? a : b);
 
@@ -32,7 +34,7 @@ export const RISK_RULES: Rule[] = [
   },
   {
     level: 'high',
-    when: (i) => (i.facts.unpinnedPackage ? `Fetches latest ${i.facts.unpinnedPackage} on every start (no version pin)` : undefined),
+    when: (i) => (i.facts.unpinnedPackage ? `Fetches ${i.facts.unpinnedPackage} fresh on every start, with no version pin` : undefined),
   },
   { level: 'high', when: (i) => (i.facts.hasMonitors ? 'Runs background monitors' : undefined) },
   {
@@ -41,7 +43,7 @@ export const RISK_RULES: Rule[] = [
   },
   { level: 'high', when: (i) => (i.hashChanged ? 'Files changed since last scan but the version did not' : undefined) },
   { level: 'medium', when: (i) => (i.tier === 'community' ? 'From a community marketplace' : undefined) },
-  { level: 'medium', when: (i) => (i.facts.scriptFiles?.length ? `Bundles ${i.facts.scriptFiles.length} script file(s)` : undefined) },
+  { level: 'medium', when: (i) => (i.facts.scriptFiles?.length ? `Bundles ${plural(i.facts.scriptFiles.length, 'script file')}` : undefined) },
   { level: 'medium', when: (i) => (i.facts.hasBin ? 'Adds executables to PATH (bin/)' : undefined) },
   { level: 'medium', when: (i) => (i.facts.mcpTransport === 'stdio' && !i.facts.unpinnedPackage ? 'Starts a local process (stdio MCP)' : undefined) },
   {
@@ -56,7 +58,7 @@ export function assessRisk(item: Item): { level: RiskLevel; reasons: string[] } 
   const hooks = item.facts.hookCommands;
   if (hooks?.length) {
     level = HOOK_LEVEL[item.tier];
-    reasons.push(`[${level}] Runs ${hooks.length} shell hook(s) automatically from a ${item.tier} source: ${hooks[0]}`);
+    reasons.push(`[${level}] Runs ${plural(hooks.length, 'shell hook')} automatically from ${/^[aeiou]/.test(item.tier) ? 'an' : 'a'} ${item.tier} source: ${hooks[0]}`);
   }
   for (const rule of RISK_RULES) {
     const reason = rule.when(item);
