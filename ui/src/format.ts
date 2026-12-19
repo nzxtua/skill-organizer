@@ -51,3 +51,27 @@ export function reasonParts(r: string): { text: string; code?: string; from?: st
 
 export const reasonText = (r: string) => r.replace(/^\[\w+\]\s*/, '');
 export const oneLine = (i: Item, now: string) => i.score?.parts.map((p) => p.label).join(' · ') || usageLabel(i, now);
+
+/**
+ * How well `query` matches `text` as an in-order subsequence; higher is better, -1 is no match.
+ * Prefers a prefix, then a whole substring (at a word start first), then scattered letters.
+ */
+export function fuzzyScore(text: string, query: string): number {
+  const t = text.toLowerCase();
+  const q = query.toLowerCase();
+  if (!q) return 0;
+  if (t.startsWith(q)) return 1000 - t.length;
+  const sub = t.indexOf(q);
+  if (sub > 0) return (/[\s\-_:/@.]/.test(t[sub - 1]) ? 600 : 500) - t.length;
+  let score = 0;
+  let at = -1;
+  for (const ch of q) {
+    const next = t.indexOf(ch, at + 1);
+    if (next < 0) return -1;
+    if (next === at + 1) score += 5;
+    if (next === 0 || /[\s\-_:/@.]/.test(t[next - 1])) score += 10;
+    score -= next - at - 1;
+    at = next;
+  }
+  return score + 100 - t.length / 10;
+}

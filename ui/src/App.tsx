@@ -9,11 +9,13 @@ import { FilterBar } from './components/FilterBar.tsx';
 import { ThemeToggle } from './components/ThemeToggle.tsx';
 import { PlanDock } from './components/PlanDock.tsx';
 import { ContextView } from './components/ContextView.tsx';
-import { buildModel, type Filters, fingerprint, isReviewed, passes, primaryCommand, type ReviewedStore, tokensLabel } from './data.ts';
+import { Palette, type PaletteAction } from './components/Palette.tsx';
+import { buildModel, type Filters, fingerprint, isReviewed, passes, planScript, primaryCommand, type ReviewedStore, tokensLabel } from './data.ts';
 import { ago } from './format.ts';
 
 type Tab = 'review' | 'tree' | 'table' | 'context';
 const TABS: Tab[] = ['review', 'tree', 'table', 'context'];
+const TAB_LABELS: Record<Tab, string> = { review: 'Review', tree: 'Tree', table: 'All', context: 'Context' };
 
 const STORE_KEY = 'skill-organizer:reviewed';
 const STALE_SCAN_DAYS = 7;
@@ -53,6 +55,7 @@ export function App({ snap }: { snap: Snapshot }) {
   const [openId, setOpenId] = useState<string | null>(initial.tab === 'review' ? null : initial.id);
   const [reviewed, setReviewed] = useState(loadReviewed);
   const [showReviewed, setShowReviewed] = useState(false);
+  const [palette, setPalette] = useState(false);
   const [plan, setPlan] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(PLAN_KEY) ?? '[]');
@@ -122,6 +125,11 @@ export function App({ snap }: { snap: Snapshot }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        return setPalette(!palette);
+      }
+      if (palette) return;
       if (e.key === 'Escape') {
         if (document.activeElement === searchRef.current && query) return setQuery('');
         if (isTyping()) return (document.activeElement as HTMLElement).blur();
@@ -169,6 +177,28 @@ export function App({ snap }: { snap: Snapshot }) {
   const changed = ch && ch.added.length + ch.removed.length + ch.updated.length + ch.hashChanged.length > 0;
   const scanAgeDays = Math.floor((Date.now() - Date.parse(snap.createdAt)) / 86_400_000);
   const scanStale = scanAgeDays >= STALE_SCAN_DAYS;
+  /** From the palette: show the item wherever it can be seen, filters cleared so it is not hidden. */
+  const jump = (id: string) => {
+    setKinds(new Set());
+    setRisks(new Set());
+    setQuery('');
+    const idx = model.queue.filter((i) => showReviewed || !isReviewed(i, reviewed)).findIndex((i) => i.id === id);
+    if (idx >= 0) {
+      setTab('review');
+      setSelected(idx);
+    } else {
+      setOpenId(id);
+      if (tab === 'review') setTab('table');
+    }
+  };
+  const paletteActions: PaletteAction[] = [
+    ...TABS.map((t, k) => ({ label: `Go to ${TAB_LABELS[t]}`, hint: `${k + 1}`, run: () => setTab(t) })),
+    ...(planItems.length ? [{ label: 'Copy cleanup script', hint: `${planItems.length} in plan`, run: () => copy(planScript(planItems)) }] : []),
+    ...(kinds.size + risks.size > 0 || query
+      ? [{ label: 'Clear filters', run: () => (setKinds(new Set()), setRisks(new Set()), setQuery('')) }]
+      : []),
+    { label: showReviewed ? 'Hide reviewed items' : 'Show reviewed items', hint: `${reviewedCount} reviewed`, run: () => setShowReviewed(!showReviewed) },
+  ];
   const detailProps = { model, onCopy: copy, onOpen: open, reviewed, onToggleReviewed: toggleReviewed, inPlan, onTogglePlan: togglePlan };
 
   return (
@@ -265,6 +295,7 @@ export function App({ snap }: { snap: Snapshot }) {
             selected={sel}
             onSelect={setSelected}
             reviewedCount={reviewedCount}
+            queueTotal={model.queue.length}
             showReviewed={showReviewed}
             onShowReviewed={setShowReviewed}
             isReviewed={(i) => isReviewed(i, reviewed)}
@@ -321,6 +352,10 @@ export function App({ snap }: { snap: Snapshot }) {
           <kbd>/</kbd> filter
         </span>
         <span>
+          <kbd>ctrl</kbd>
+          <kbd>k</kbd> jump
+        </span>
+        <span>
           <kbd>1</kbd>
           <kbd>2</kbd>
           <kbd>3</kbd>
@@ -343,6 +378,7 @@ export function App({ snap }: { snap: Snapshot }) {
         onClear={() => savePlan([])}
         onCopy={copy}
       />
+      {palette && <Palette items={snap.items} actions={paletteActions} onOpenItem={jump} onClose={() => setPalette(false)} />}
       <div className={`toast ${toast ? 'on' : ''}`}>{toast}</div>
     </div>
   );

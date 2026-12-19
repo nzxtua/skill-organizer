@@ -40,7 +40,7 @@ export function TreeView({ model, test, openId, onOpen }: { model: Model; test: 
                   <span className={`dot rdot r-${i.risk!.level}`} />
                   {i.name}
                   <span className="dim2">
-                    {kids.length} items · {usageLabel(i, now)}
+                    {kids.length} {kids.length === 1 ? 'item' : 'items'} · {usageLabel(i, now)}
                   </span>
                 </summary>
                 {kids.map((c) => (

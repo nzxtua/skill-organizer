@@ -9,6 +9,7 @@ interface Props {
   selected: number;
   onSelect: (n: number) => void;
   reviewedCount: number;
+  queueTotal: number;
   showReviewed: boolean;
   onShowReviewed: (show: boolean) => void;
   isReviewed: (i: Item) => boolean;
@@ -28,7 +29,7 @@ const removeCommands = (rows: Item[]) =>
     .filter((c) => c && /Uninstall|Remove|Delete/.test(c.label) && !/^https?:\/\//.test(c.command))
     .map((c) => c!.command);
 
-export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, inPlan, detail, now, onCopy, filtered, onClearFilters, query }: Props) {
+export function ReviewView({ list, selected, onSelect, reviewedCount, queueTotal, showReviewed, onShowReviewed, isReviewed, inPlan, detail, now, onCopy, filtered, onClearFilters, query }: Props) {
   const selRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'nearest' });
@@ -37,6 +38,17 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
   return (
     <div className="review">
       <div className="list" role="listbox" aria-label="Review queue">
+        {queueTotal > 0 && (
+          <div className="progress" title="Reviewed items stay hidden until they change">
+            <span>
+              <b>{reviewedCount}</b> of {queueTotal} reviewed
+            </span>
+            <span className="progress-bar">
+              <i style={{ width: `${(reviewedCount / queueTotal) * 100}%` }} />
+            </span>
+            {reviewedCount === queueTotal && <span className="accent2">All done ✓</span>}
+          </div>
+        )}
         {QUEUE_GROUPS.map(([group, inGroup]) => {
           const rows = list.filter((i) => inGroup(i.score!.total));
           if (!rows.length) return null;
