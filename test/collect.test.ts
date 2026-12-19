@@ -172,3 +172,9 @@ test('your own settings hook is medium; it becomes high only when it changes wit
   assert.equal(hook.risk?.level, 'medium');
   assert.ok(hook.risk!.reasons[0].includes('gortex hook post-read'));
 });
+
+test('a manifest that names the default skills folder does not list its skills twice', async () => {
+  const snap = await collect(fixtureEnv());
+  const ids = snap.items.map((i) => i.id);
+  assert.deepEqual(ids.filter((id, k) => ids.indexOf(id) !== k), []);
+});

@@ -150,7 +150,10 @@ export function readPlugins(rows: PluginRow[], ctx: PluginContext): Item[] {
 
     if (!root || shadow) continue;
     const owner: Owner = { idPrefix: `${plugin.id}/`, scope: 'plugin', tier, parentId: plugin.id, usagePrefix: `${pluginName}:`, enabled: plugin.enabled, author };
-    const dirs = (key: string, def: string) => [path.join(root, def), ...toArray<string>(manifest[key]).filter((v) => typeof v === 'string').map((v) => path.join(root, v))];
+    // Manifests often name the default folder again ("./skills/"): resolve to drop the duplicate.
+    const dirs = (key: string, def: string) => [
+      ...new Set([def, ...toArray<string>(manifest[key]).filter((v) => typeof v === 'string')].map((v) => path.resolve(root, v))),
+    ];
     items.push(...readSkills(dirs('skills', 'skills'), owner));
     items.push(...readMarkdownComponents(dirs('commands', 'commands'), 'command', owner));
     items.push(...readMarkdownComponents(dirs('agents', 'agents'), 'agent', owner));
