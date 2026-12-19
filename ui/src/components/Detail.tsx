@@ -59,7 +59,23 @@ export function Detail({ item, model, onCopy }: { item: Item | undefined; model:
         (item.outdated?.status ?? '—')
       ),
     ],
-    ['Path', <span className="mono dim small">{item.path ?? '—'}</span>, 2],
+    [
+      'Path',
+      item.path ? (
+        <span className="pathrow">
+          <span className="mono dim small">{item.path}</span>
+          <button type="button" className="copy-icon" aria-label="Copy path" title="Copy path" onClick={() => onCopy(item.path!)}>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+            </svg>
+          </button>
+        </span>
+      ) : (
+        '—'
+      ),
+      2,
+    ],
   ];
 
   return (
