@@ -7,7 +7,8 @@ import { TreeView } from './components/TreeView.tsx';
 import { Detail } from './components/Detail.tsx';
 import { FilterBar } from './components/FilterBar.tsx';
 import { ThemeToggle } from './components/ThemeToggle.tsx';
-import { buildModel, type Filters, fingerprint, isReviewed, passes, primaryCommand, type ReviewedStore } from './data.ts';
+import { PlanDock } from './components/PlanDock.tsx';
+import { buildModel, type Filters, fingerprint, isReviewed, passes, primaryCommand, type ReviewedStore, tokensLabel } from './data.ts';
 import { ago } from './format.ts';
 
 type Tab = 'review' | 'tree' | 'table';
@@ -15,6 +16,7 @@ const TABS: Tab[] = ['review', 'tree', 'table'];
 
 const STORE_KEY = 'skill-organizer:reviewed';
 const STALE_SCAN_DAYS = 7;
+const PLAN_KEY = 'skill-organizer:plan';
 
 const loadReviewed = (): ReviewedStore => {
   try {
@@ -50,6 +52,13 @@ export function App({ snap }: { snap: Snapshot }) {
   const [openId, setOpenId] = useState<string | null>(initial.tab === 'review' ? null : initial.id);
   const [reviewed, setReviewed] = useState(loadReviewed);
   const [showReviewed, setShowReviewed] = useState(false);
+  const [plan, setPlan] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(PLAN_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  });
   const searchRef = useRef<HTMLInputElement>(null);
 
   const reviewedCount = useMemo(() => model.queue.filter((i) => isReviewed(i, reviewed)).length, [model, reviewed]);
@@ -80,6 +89,17 @@ export function App({ snap }: { snap: Snapshot }) {
     setReviewed(next);
     setToast(next[i.id] ? 'Marked reviewed' : 'Back in queue');
   };
+  const savePlan = (next: string[]) => {
+    localStorage.setItem(PLAN_KEY, JSON.stringify(next));
+    setPlan(next);
+  };
+  const inPlan = (i: Item) => plan.includes(i.id);
+  const togglePlan = (i: Item) => {
+    savePlan(inPlan(i) ? plan.filter((id) => id !== i.id) : [...plan, i.id]);
+    setToast(inPlan(i) ? 'Removed from plan' : 'Added to plan');
+  };
+  // Ids from an older scan that no longer exist drop out.
+  const planItems = plan.map((id) => model.byId.get(id)).filter((i): i is Item => !!i);
   const open = (id: string) => {
     const idx = list.findIndex((i) => i.id === id);
     if (tab === 'review' && idx >= 0) setSelected(idx);
@@ -134,6 +154,9 @@ export function App({ snap }: { snap: Snapshot }) {
         const item = tab === 'review' ? list[sel] : openItem;
         // Only queue items can be reviewed: Detail shows the button for the same ones.
         if (item?.score && !item.parentId) toggleReviewed(item);
+      } else if (e.key === 'p') {
+        const item = tab === 'review' ? list[sel] : openItem;
+        if (item && !item.parentId && item.commands.length) togglePlan(item);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -145,7 +168,7 @@ export function App({ snap }: { snap: Snapshot }) {
   const changed = ch && ch.added.length + ch.removed.length + ch.updated.length + ch.hashChanged.length > 0;
   const scanAgeDays = Math.floor((Date.now() - Date.parse(snap.createdAt)) / 86_400_000);
   const scanStale = scanAgeDays >= STALE_SCAN_DAYS;
-  const detailProps = { model, onCopy: copy, onOpen: open, reviewed, onToggleReviewed: toggleReviewed };
+  const detailProps = { model, onCopy: copy, onOpen: open, reviewed, onToggleReviewed: toggleReviewed, inPlan, onTogglePlan: togglePlan };
 
   return (
     <div className="app">
@@ -189,6 +212,7 @@ export function App({ snap }: { snap: Snapshot }) {
         </label>
         <span className="meta">
           {kindCount('plugin')} plugins · {kindCount('skill')} skills · {kindCount('mcp')} MCP · {snap.projects.length} projects
+          <span title="Estimated tokens that skill, agent and command listings add to every session"> · ~{tokensLabel(model.totalTokens)} tokens/session</span>
         </span>
         <ThemeToggle />
       </header>
@@ -238,6 +262,7 @@ export function App({ snap }: { snap: Snapshot }) {
             showReviewed={showReviewed}
             onShowReviewed={setShowReviewed}
             isReviewed={(i) => isReviewed(i, reviewed)}
+            inPlan={inPlan}
             detail={<Detail key={list[sel]?.id} item={list[sel]} {...detailProps} />}
             query={query.toLowerCase()}
             filtered={kinds.size + risks.size > 0 || !!query}
@@ -271,6 +296,9 @@ export function App({ snap }: { snap: Snapshot }) {
           <kbd>e</kbd> mark reviewed
         </span>
         <span>
+          <kbd>p</kbd> plan
+        </span>
+        <span>
           <kbd>/</kbd> filter
         </span>
         <span>
@@ -287,6 +315,14 @@ export function App({ snap }: { snap: Snapshot }) {
           {snap.host.claudeVersion && ` · Claude Code ${snap.host.claudeVersion}`}
         </span>
       </footer>
+      <PlanDock
+        items={planItems}
+        model={model}
+        onOpen={open}
+        onRemove={togglePlan}
+        onClear={() => savePlan([])}
+        onCopy={copy}
+      />
       <div className={`toast ${toast ? 'on' : ''}`}>{toast}</div>
     </div>
   );

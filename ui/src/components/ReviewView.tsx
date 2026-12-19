@@ -12,6 +12,7 @@ interface Props {
   showReviewed: boolean;
   onShowReviewed: (show: boolean) => void;
   isReviewed: (i: Item) => boolean;
+  inPlan: (i: Item) => boolean;
   detail: ReactNode;
   now: string;
   onCopy: (text: string) => void;
@@ -27,7 +28,7 @@ const removeCommands = (rows: Item[]) =>
     .filter((c) => c && /Uninstall|Remove|Delete/.test(c.label) && !/^https?:\/\//.test(c.command))
     .map((c) => c!.command);
 
-export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now, onCopy, filtered, onClearFilters, query }: Props) {
+export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, inPlan, detail, now, onCopy, filtered, onClearFilters, query }: Props) {
   const selRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'nearest' });
@@ -74,7 +75,10 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
                       </div>
                       <div className="why">{oneLine(i, now)}</div>
                     </div>
-                    <span className="chip">{i.kind}</span>
+                    <span className="row-end">
+                      {inPlan(i) && <span className="chip planned">in plan</span>}
+                      <span className="chip">{i.kind}</span>
+                    </span>
                   </div>
                 );
               })}

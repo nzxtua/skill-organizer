@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Item } from '../../../src/types.ts';
-import { isReviewed, type Model, primaryCommand, type ReviewedStore } from '../data.ts';
+import { isReviewed, type Model, primaryCommand, type ReviewedStore, tokensLabel } from '../data.ts';
 import { ago, bySeverity, reasonLevel, reasonParts, usageLabel, whereLabel } from '../format.ts';
 import { type Help, InfoTip } from './InfoTip.tsx';
 
@@ -71,6 +71,8 @@ interface Props {
   onOpen: (id: string) => void;
   reviewed: ReviewedStore;
   onToggleReviewed: (i: Item) => void;
+  inPlan: (i: Item) => boolean;
+  onTogglePlan: (i: Item) => void;
   onClose?: () => void;
 }
 
@@ -128,7 +130,7 @@ function RiskSignals({ reasons }: { reasons: string[] }) {
   );
 }
 
-export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed, onClose }: Props) {
+export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed, inPlan, onTogglePlan, onClose }: Props) {
   if (!item) return <div className="detail dim pad">Nothing to review.</div>;
   const now = model.snap.createdAt;
   const kids = model.children.get(item.id) ?? [];
@@ -140,6 +142,8 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
   const notes = item.shadowedBy ? item.notes.filter((n) => !n.includes('not loaded')) : item.notes;
   const score = item.score ?? { total: 0, parts: [] };
   const risk = item.risk ?? { level: 'low', reasons: [] };
+  const tokens = model.tokens.get(item.id) ?? 0;
+  const share = model.totalTokens ? Math.round((tokens / model.totalTokens) * 100) : 0;
 
   const meta: [string, React.ReactNode, number?][] = [
     ['Scope', whereLabel(item)],
@@ -187,6 +191,11 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
         {item.name}
         <span className="chip">{item.kind}</span>
         {item.shadowedBy && <span className="chip accent">duplicate</span>}
+        {!item.parentId && item.commands.length > 0 && (
+          <button className={`plan-btn ${inPlan(item) ? 'on' : ''}`} onClick={() => onTogglePlan(item)} title="Collect removals into one script (p)">
+            {inPlan(item) ? '✓ In plan' : '+ Plan'}
+          </button>
+        )}
         {(item.score?.total ?? 0) > 0 && !item.parentId && (
           <button className={`review-btn ${done ? 'on' : ''}`} onClick={() => onToggleReviewed(item)} title="Hide from the queue until it changes (e)">
             {done ? '✓ Reviewed' : 'Mark reviewed'}
@@ -220,6 +229,24 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
           </div>
         ))}
       </div>
+
+      {tokens > 0 && (
+        <div className="ctx-cost">
+          <span>
+            <b>~{tokensLabel(tokens)} tokens</b> in every session
+            <InfoTip
+              help={{
+                about:
+                  'Estimated from the names and descriptions of the skills, agents and commands it lists in the system prompt (about 4 characters per token). MCP tool schemas are not scanned, so their cost is not included.',
+              }}
+            />
+          </span>
+          <span className="ctx-bar" title={`${share}% of all listings`}>
+            <i style={{ width: `${Math.max(share, 1)}%` }} />
+          </span>
+          <span className="dim2">{share}% of all</span>
+        </div>
+      )}
 
       <h3>Why it's here · score {score.total}</h3>
       <div className="bar">

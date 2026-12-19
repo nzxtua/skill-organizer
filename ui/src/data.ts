@@ -6,6 +6,10 @@ export interface Model {
   children: Map<string, Item[]>;
   topLevel: Item[];
   queue: Item[];
+  /** Estimated session tokens per item id, see contextTokens. */
+  tokens: Map<string, number>;
+  /** All items' session tokens together. */
+  totalTokens: number;
 }
 
 export function buildModel(snap: Snapshot): Model {
@@ -21,7 +25,10 @@ export function buildModel(snap: Snapshot): Model {
   const queue = topLevel
     .filter((i) => i.kind !== 'connector' && (i.score?.total ?? 0) > 0)
     .sort((a, b) => b.score!.total - a.score!.total || a.name.localeCompare(b.name));
-  return { snap, byId, children, topLevel, queue };
+  const model: Model = { snap, byId, children, topLevel, queue, tokens: new Map(), totalTokens: 0 };
+  for (const i of snap.items) model.tokens.set(i.id, contextTokens(i, model));
+  model.totalTokens = topLevel.reduce((sum, i) => sum + model.tokens.get(i.id)!, 0);
+  return model;
 }
 
 export const QUEUE_GROUPS: [string, (score: number) => boolean][] = [
@@ -60,3 +67,30 @@ export const fingerprint = (i: Item) =>
   [i.hash ?? i.version ?? i.updatedAt ?? '', ...(i.score?.parts.map((p) => p.label).sort() ?? [])].join('|');
 
 export const isReviewed = (i: Item, store: ReviewedStore) => store[i.id] === fingerprint(i);
+
+/** Kinds whose name and description sit in the system prompt of every session. */
+const LISTED = new Set<Item['kind']>(['skill', 'agent', 'command']);
+/** Rough tokens per character for English prose. */
+const CHARS_PER_TOKEN = 4;
+
+/**
+ * Estimated tokens an item adds to every session: its listing line, or for a plugin the sum of
+ * what it brings in. Disabled items cost nothing. MCP tool schemas are not scanned, so they count 0.
+ */
+export function contextTokens(i: Item, model: Model): number {
+  if (i.enabled === false) return 0;
+  if (LISTED.has(i.kind)) return Math.ceil((i.name.length + (i.description?.length ?? 0)) / CHARS_PER_TOKEN);
+  return (model.children.get(i.id) ?? []).reduce((sum, c) => sum + contextTokens(c, model), 0);
+}
+
+/** A shell script that removes the planned items. Actions that are links become comments. */
+export function planScript(items: Item[]): string {
+  const lines = items.map((i) => {
+    const cmd = primaryCommand(i);
+    if (!cmd) return `# ${i.name}: no remove action`;
+    return /^https?:\/\//.test(cmd.command) ? `# ${i.name}: ${cmd.label} at ${cmd.command}` : cmd.command;
+  });
+  return ['# Skill Organizer cleanup plan', ...lines].join('\n');
+}
+
+export const tokensLabel = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));

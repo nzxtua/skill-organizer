@@ -193,3 +193,30 @@ html { transition: background-color .2s; }
 .tip dd { margin: 0; color: var(--fg2); }
 .tip .now { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 2px 0 var(--accent); }
 .tip .now dd { color: var(--fg); }
+.row-end { display: flex; gap: 6px; align-items: center; }
+.chip.planned { color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 45%, transparent); }
+.plan-btn { margin-left: auto; padding: 4px 10px; border: 1px dashed var(--line2); border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--fg2); letter-spacing: 0; }
+.plan-btn:hover { color: var(--fg); border-color: var(--fg3); }
+.plan-btn.on { border-style: solid; color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 45%, transparent); }
+.plan-btn + .review-btn { margin-left: 0; }
+.ctx-cost { display: flex; align-items: center; gap: 12px; margin: -8px 0 4px; font-size: 12px; color: var(--fg2); }
+.ctx-cost b { color: var(--fg); font-weight: 600; }
+.ctx-bar { width: 120px; height: 6px; border-radius: 3px; background: var(--bg3); overflow: hidden; }
+.ctx-bar i, .plan-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+
+.plan { position: fixed; right: 18px; bottom: 44px; z-index: 40; width: 400px; max-width: calc(100vw - 36px); background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 32px var(--shadow); overflow: hidden; animation: plan-in .2s ease-out; }
+@keyframes plan-in { from { transform: translateY(8px); opacity: 0; } }
+.plan-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; font-weight: 550; }
+.plan-head > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-head .dim { font-weight: 400; }
+.plan-count { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0b0c0f; font: 700 12px var(--mono); }
+.plan-meter { height: 4px; margin: 0 12px 6px; border-radius: 2px; background: var(--bg3); overflow: hidden; }
+.plan ul { list-style: none; margin: 0; padding: 0 6px; max-height: 260px; overflow: auto; border-top: 1px solid var(--line); }
+.plan li { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 6px; }
+.plan li:hover { background: var(--hover); }
+.plan-name { flex: 1; min-width: 0; text-align: left; padding: 5px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-x { width: 22px; height: 22px; border-radius: 5px; color: var(--fg3); font-size: 16px; }
+.plan-x:hover { color: var(--crit); background: var(--bg3); }
+.plan-actions { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-top: 1px solid var(--line); }
+.plan-copy { padding: 5px 12px; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; font-size: 12px; }
+.plan-copy:hover { filter: brightness(1.1); }
