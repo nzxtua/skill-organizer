@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { Item } from '../../../src/types.ts';
-import { QUEUE_GROUPS } from '../data.ts';
+import { primaryCommand, QUEUE_GROUPS } from '../data.ts';
 import { oneLine, whereLabel } from '../format.ts';
 
 interface Props {
@@ -13,9 +13,17 @@ interface Props {
   isReviewed: (i: Item) => boolean;
   detail: ReactNode;
   now: string;
+  onCopy: (text: string) => void;
 }
 
-export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now }: Props) {
+/** Shell commands that remove these items; links (claude.ai settings) are left out. */
+const removeCommands = (rows: Item[]) =>
+  rows
+    .map(primaryCommand)
+    .filter((c) => c && /Uninstall|Remove|Delete/.test(c.label) && !/^https?:\/\//.test(c.command))
+    .map((c) => c!.command);
+
+export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now, onCopy }: Props) {
   const selRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'nearest' });
@@ -27,11 +35,19 @@ export function ReviewView({ list, selected, onSelect, reviewedCount, showReview
         {QUEUE_GROUPS.map(([group, inGroup]) => {
           const rows = list.filter((i) => inGroup(i.score!.total));
           if (!rows.length) return null;
+          const cmds = group === QUEUE_GROUPS[0][0] ? removeCommands(rows.filter((i) => !isReviewed(i))) : [];
           return (
             <section key={group}>
               <div className="group">
                 <span>{group}</span>
-                <span>{rows.length}</span>
+                <span className="group-end">
+                  {cmds.length > 0 && (
+                    <button className="group-copy" onClick={() => onCopy(cmds.join('\n'))} title={cmds.join('\n')}>
+                      Copy {cmds.length} remove command{cmds.length > 1 ? 's' : ''}
+                    </button>
+                  )}
+                  {rows.length}
+                </span>
               </div>
               {rows.map((i) => {
                 const idx = ++n;

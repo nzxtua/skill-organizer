@@ -1,4 +1,4 @@
-import type { Item, Snapshot } from '../../src/types.ts';
+import type { Item, ItemKind, RiskLevel, Snapshot } from '../../src/types.ts';
 
 export interface Model {
   snap: Snapshot;
@@ -32,6 +32,18 @@ export const QUEUE_GROUPS: [string, (score: number) => boolean][] = [
 
 export const matches = (i: Item, q: string) =>
   !q || `${i.name} ${i.kind} ${i.marketplace ?? ''} ${i.description ?? ''}`.toLowerCase().includes(q);
+
+export interface Filters {
+  query: string;
+  kinds: Set<ItemKind>;
+  risks: Set<RiskLevel>;
+}
+
+/** Whether an item passes the filters. `ignore` leaves one facet out, to count that facet's options. */
+export const passes = (i: Item, f: Filters, ignore?: 'kind' | 'risk') =>
+  matches(i, f.query) &&
+  (ignore === 'kind' || !f.kinds.size || f.kinds.has(i.kind)) &&
+  (ignore === 'risk' || !f.risks.size || f.risks.has(i.risk?.level ?? 'low'));
 
 /** The action the `c` key copies: the removing one when there is one. */
 export const primaryCommand = (i: Item) => i.commands.find((c) => /Uninstall|Remove|Delete/.test(c.label)) ?? i.commands[0];

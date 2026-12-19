@@ -1,14 +1,21 @@
+import { useEffect } from 'react';
 import type { Item } from '../../../src/types.ts';
-import { type Model, matches } from '../data.ts';
+import type { Model } from '../data.ts';
 import { usageLabel, whereLabel } from '../format.ts';
 
 const sourceOf = (i: Item) =>
   i.kind === 'plugin' ? `Plugins · ${i.marketplace}` : i.kind === 'connector' ? 'claude.ai connectors' : `${i.kind}s · ${whereLabel(i)}`;
 
-export function TreeView({ model, query, openId, onOpen }: { model: Model; query: string; openId: string | null; onOpen: (id: string) => void }) {
+export function TreeView({ model, test, openId, onOpen }: { model: Model; test: (i: Item) => boolean; openId: string | null; onOpen: (id: string) => void }) {
   const cls = (base: string, id: string) => `${base} ${id === openId ? 'sel' : ''}`;
+  useEffect(() => {
+    document.querySelector('.tree .sel')?.scrollIntoView({ block: 'nearest' });
+  }, [openId]);
   const now = model.snap.createdAt;
-  const groups = Object.entries(Object.groupBy(model.topLevel.filter((i) => matches(i, query)), sourceOf)).sort(([a], [b]) => a.localeCompare(b));
+  // A parent stays visible when one of its children matches, so filtered skills keep their plugin.
+  const kidsOf = (i: Item) => (model.children.get(i.id) ?? []).filter(test);
+  const shown = model.topLevel.filter((i) => test(i) || kidsOf(i).length > 0);
+  const groups = Object.entries(Object.groupBy(shown, sourceOf)).sort(([a], [b]) => a.localeCompare(b));
   return (
     <div className="tree">
       {groups.map(([source, list]) => (
@@ -18,18 +25,18 @@ export function TreeView({ model, query, openId, onOpen }: { model: Model; query
             <span className="dim2">{list!.length}</span>
           </summary>
           {list!.map((i) => {
-            const kids = model.children.get(i.id) ?? [];
+            const kids = test(i) && !kidsOf(i).length ? (model.children.get(i.id) ?? []) : kidsOf(i);
             if (!kids.length) {
               return (
-                <div key={i.id} className={cls('leaf top', i.id)} onClick={() => onOpen(i.id)}>
+                <div key={i.id} data-id={i.id} className={cls('leaf top', i.id)} onClick={() => onOpen(i.id)}>
                   <span className={`dot rdot r-${i.risk!.level}`} />
                   {i.name} <span className="dim2">{usageLabel(i, now)}</span>
                 </div>
               );
             }
             return (
-              <details key={i.id} className="nested">
-                <summary className={cls('', i.id)} onClick={() => onOpen(i.id)}>
+              <details key={i.id} className="nested" open={kids.length < (model.children.get(i.id)?.length ?? 0) || undefined}>
+                <summary data-id={i.id} className={cls('', i.id)} onClick={() => onOpen(i.id)}>
                   <span className={`dot rdot r-${i.risk!.level}`} />
                   {i.name}
                   <span className="dim2">
@@ -37,7 +44,7 @@ export function TreeView({ model, query, openId, onOpen }: { model: Model; query
                   </span>
                 </summary>
                 {kids.map((c) => (
-                  <div key={c.id} className={cls('leaf', c.id)} onClick={() => onOpen(c.id)}>
+                  <div key={c.id} data-id={c.id} className={cls('leaf', c.id)} onClick={() => onOpen(c.id)}>
                     <span className={`dot rdot r-${c.risk!.level}`} />
                     <span className="chip">{c.kind}</span>
                     {c.name}

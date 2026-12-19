@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Item, Snapshot } from '../../src/types.ts';
+import type { Item, ItemKind, RiskLevel, Snapshot } from '../../src/types.ts';
 import { Logo } from './components/Logo.tsx';
 import { ReviewView } from './components/ReviewView.tsx';
 import { TableView } from './components/TableView.tsx';
 import { TreeView } from './components/TreeView.tsx';
 import { Detail } from './components/Detail.tsx';
-import { buildModel, fingerprint, isReviewed, matches, primaryCommand, type ReviewedStore } from './data.ts';
+import { FilterBar } from './components/FilterBar.tsx';
+import { buildModel, type Filters, fingerprint, isReviewed, passes, primaryCommand, type ReviewedStore } from './data.ts';
 import { ago } from './format.ts';
 
 type Tab = 'review' | 'tree' | 'table';
@@ -31,6 +32,10 @@ export function App({ snap }: { snap: Snapshot }) {
   const model = useMemo(() => buildModel(snap), [snap]);
   const [tab, setTab] = useState<Tab>('review');
   const [query, setQuery] = useState('');
+  const [kinds, setKinds] = useState(new Set<ItemKind>());
+  const [risks, setRisks] = useState(new Set<RiskLevel>());
+  const filters: Filters = { query: query.toLowerCase(), kinds, risks };
+  const test = (i: Item) => passes(i, filters);
   const [selected, setSelected] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -40,8 +45,8 @@ export function App({ snap }: { snap: Snapshot }) {
 
   const reviewedCount = useMemo(() => model.queue.filter((i) => isReviewed(i, reviewed)).length, [model, reviewed]);
   const list = useMemo(
-    () => model.queue.filter((i) => matches(i, query.toLowerCase()) && (showReviewed || !isReviewed(i, reviewed))),
-    [model, query, reviewed, showReviewed],
+    () => model.queue.filter((i) => passes(i, filters) && (showReviewed || !isReviewed(i, reviewed))),
+    [model, query, kinds, risks, reviewed, showReviewed],
   );
   const sel = Math.min(selected, Math.max(0, list.length - 1));
 
@@ -84,6 +89,14 @@ export function App({ snap }: { snap: Snapshot }) {
         searchRef.current?.focus();
       } else if (['1', '2', '3'].includes(e.key)) {
         setTab(TABS[+e.key - 1]);
+      } else if (tab !== 'review' && (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        // Tree and All: walk the rows on screen, in screen order (sorting and folding included).
+        e.preventDefault();
+        const ids = [...document.querySelectorAll<HTMLElement>('main [data-id]')].filter((el) => el.checkVisibility()).map((el) => el.dataset.id!);
+        const at = openId ? ids.indexOf(openId) : -1;
+        const step = e.key === 'j' || e.key === 'ArrowDown' ? 1 : -1;
+        const next = ids[Math.min(ids.length - 1, Math.max(0, at + step))];
+        if (next) setOpenId(next);
       } else if (tab === 'review' && (e.key === 'j' || e.key === 'ArrowDown')) {
         e.preventDefault();
         setSelected(Math.min(list.length - 1, sel + 1));
@@ -173,10 +186,21 @@ export function App({ snap }: { snap: Snapshot }) {
         </div>
       )}
 
+      <FilterBar
+        items={tab === 'review' ? model.queue : snap.items}
+        filters={filters}
+        onChange={(f) => {
+          setKinds(f.kinds);
+          setRisks(f.risks);
+          setSelected(0);
+        }}
+      />
+
       <main>
         {tab === 'review' && (
           <ReviewView
             list={list}
+            onCopy={copy}
             selected={sel}
             onSelect={setSelected}
             reviewedCount={reviewedCount}
@@ -189,8 +213,8 @@ export function App({ snap }: { snap: Snapshot }) {
         )}
         {tab !== 'review' && (
           <div className={openItem ? 'split' : 'full'}>
-            {tab === 'tree' && <TreeView model={model} query={query.toLowerCase()} openId={openId} onOpen={setOpenId} />}
-            {tab === 'table' && <TableView model={model} query={query.toLowerCase()} openId={openId} onOpen={setOpenId} />}
+            {tab === 'tree' && <TreeView model={model} test={test} openId={openId} onOpen={setOpenId} />}
+            {tab === 'table' && <TableView model={model} test={test} openId={openId} onOpen={setOpenId} />}
             {openItem && <Detail item={openItem} {...detailProps} onClose={() => setOpenId(null)} />}
           </div>
         )}

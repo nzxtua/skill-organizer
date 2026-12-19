@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from '../../../src/types.ts';
-import { type Model, matches } from '../data.ts';
+import type { Model } from '../data.ts';
 import { ago, usageLabel, whereLabel } from '../format.ts';
 
 const LEVELS = ['low', 'medium', 'high', 'critical'];
@@ -18,7 +18,7 @@ const COLUMNS: [string, string, (i: Item) => string | number][] = [
   ['score', 'Score', (i) => i.score!.total],
 ];
 
-export function TableView({ model, query, openId, onOpen }: { model: Model; query: string; openId: string | null; onOpen: (id: string) => void }) {
+export function TableView({ model, test, openId, onOpen }: { model: Model; test: (i: Item) => boolean; openId: string | null; onOpen: (id: string) => void }) {
   const [sort, setSort] = useState({ key: 'score', dir: -1 });
   const selRef = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function TableView({ model, query, openId, onOpen }: { model: Model; quer
   const opt = (key: string) => (OPTIONAL.has(key) ? 'opt' : undefined);
   const now = model.snap.createdAt;
   const value = COLUMNS.find(([k]) => k === sort.key)![2];
-  const rows = model.snap.items.filter((i) => matches(i, query)).sort((a, b) => (value(a) > value(b) ? 1 : value(a) < value(b) ? -1 : 0) * sort.dir);
+  const rows = model.snap.items.filter(test).sort((a, b) => (value(a) > value(b) ? 1 : value(a) < value(b) ? -1 : 0) * sort.dir);
   return (
     <div className="table">
       <table>
@@ -43,7 +43,7 @@ export function TableView({ model, query, openId, onOpen }: { model: Model; quer
         </thead>
         <tbody>
           {rows.map((i) => (
-            <tr key={i.id} title={i.id} ref={i.id === openId ? selRef : undefined} className={i.id === openId ? 'sel' : ''} onClick={() => onOpen(i.id)}>
+            <tr key={i.id} data-id={i.id} title={i.id} ref={i.id === openId ? selRef : undefined} className={i.id === openId ? 'sel' : ''} onClick={() => onOpen(i.id)}>
               <td>
                 {i.parentId && <span className="dim2">↳ </span>}
                 {i.name}
