@@ -2,6 +2,8 @@
   --bg: #0b0c0f; --bg2: #111318; --bg3: #171a21; --line: #22262f; --line2: #2c313c;
   --fg: #e7e9ee; --fg2: #a3a9b6; --fg3: #6b7280;
   --accent: #8b7cff; --accent2: #5ee1c6;
+  /* Okabe–Ito blue/orange (colour-blind safe), lifted for a dark background */
+  --brand-blue: #3fa9ff; --brand-orange: #ffa62b;
   --crit: #ff5d6c; --high: #ff9f43; --med: #f4d35e; --low: #4b5563;
   --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
   --sans: "Segoe UI Variable Text", "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -36,9 +38,9 @@ kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--line2); 
 
 .app { display: grid; grid-template-rows: auto auto 1fr; height: 100vh; }
 header { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--bg2); }
-.logo { display: flex; align-items: center; gap: 10px; }
-.logo-mark { width: 22px; height: 22px; filter: drop-shadow(0 0 6px #8b7cff40); }
-.wordmark { font: italic 400 22px/1 "Instrument Serif", Georgia, serif; letter-spacing: .1px; background: linear-gradient(100deg, var(--fg) 30%, #c9c2ff 70%, var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 2px; }
+.logo { display: flex; align-items: center; gap: 10px; flex: none; white-space: nowrap; }
+.logo-mark { width: 22px; height: 22px; flex: none; filter: drop-shadow(0 0 6px #3fa9ff40); }
+.wordmark { font: 700 20px/1 "Bricolage Grotesque", var(--sans); letter-spacing: -.5px; background: linear-gradient(100deg, var(--brand-blue) 10%, #b7d9ff 55%, var(--brand-orange) 95%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 2px; }
 nav { display: flex; gap: 2px; }
 nav button { padding: 5px 10px; border-radius: 6px; color: var(--fg2); }
 nav button.on { background: var(--bg3); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line2); }
@@ -47,6 +49,7 @@ nav b { font-weight: 500; color: var(--fg3); margin-left: 5px; }
 .search:focus-within { border-color: var(--accent); }
 .search input { background: none; border: 0; outline: 0; flex: 1; }
 .meta { color: var(--fg3); font-size: 12px; }
+@media (max-width: 1100px) { .meta { display: none; } }
 .banner { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 18px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #8b7cff14, transparent); color: var(--fg2); font-size: 12px; }
 .banner b { color: var(--fg); }
 main { min-height: 0; display: flex; }

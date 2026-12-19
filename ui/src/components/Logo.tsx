@@ -4,8 +4,8 @@ export function Logo() {
     <svg className="logo-mark" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" strokeLinecap="round" stroke="url(#logo-gradient)" aria-hidden>
       <defs>
         <linearGradient id="logo-gradient" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stopColor="var(--accent)" />
-          <stop offset="1" stopColor="var(--accent2)" />
+          <stop stopColor="var(--brand-blue)" />
+          <stop offset="1" stopColor="var(--brand-orange)" />
         </linearGradient>
       </defs>
       <path d="M8 5C8 6.65685 6.65685 8 5 8C3.34315 8 2 6.65685 2 5C2 3.34315 3.34315 2 5 2C6.65685 2 8 3.34315 8 5Z" />

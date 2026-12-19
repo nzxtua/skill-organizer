@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import type { Snapshot } from '../../src/types.ts';
 import { App } from './App.tsx';
-import '@fontsource/instrument-serif/latin-400-italic.css';
+import '@fontsource/bricolage-grotesque/latin-700.css';
 import './styles.css';
 
 const raw = document.getElementById('snapshot')?.textContent ?? '';
