@@ -1,6 +1,7 @@
 import type { Item } from '../../../src/types.ts';
 import type { Model } from '../data.ts';
 import { ago, reasonLevel, reasonText, usageLabel, whereLabel } from '../format.ts';
+import { InfoTip } from './InfoTip.tsx';
 
 const PART_COLOR: Record<string, string> = {
   'critical risk': 'var(--crit)',
@@ -10,6 +11,24 @@ const PART_COLOR: Record<string, string> = {
   'never used': 'var(--fg3)',
   outdated: 'var(--accent2)',
   'changed silently': 'var(--crit)',
+};
+
+const FIELD_HELP: Record<string, string> = {
+  Scope:
+    'Where it applies. user: every project. project: one repo (committed). local: one repo, only for you. plugin: comes from an installed plugin. synced: pushed from your claude.ai account. builtin: ships with the app.',
+  Source: 'The marketplace it was installed from. Falls back to the trust tier when there is none (e.g. your own files).',
+  'Trust tier':
+    'How vetted the source is. official: Anthropic. reviewed: third-party, listed in an Anthropic-run marketplace. community: any other marketplace. local: your own files. synced: from claude.ai. unknown: could not be determined.',
+  Author: 'Author declared in the plugin or marketplace manifest. Not verified.',
+  Version: 'Version from the manifest. "unknown" means the author did not publish one, so updates are tracked by content hash only.',
+  Installed: 'When it was first installed or added on this machine.',
+  Updated: 'When it was last updated, as recorded by the plugin manager when available.',
+  Usage:
+    'From Claude Code usage counters. used: within 30 days. unused since: last use was over 30 days ago. never used: no recorded use. usage not tracked: this type has no counters (e.g. MCP servers, hooks).',
+  Status: 'Whether it is enabled. For MCP servers this also reflects the T3 Code "disabled" list.',
+  Freshness:
+    'Installed version vs the latest known one, compared offline against marketplace data. outdated: a newer version exists. current: up to date. unknown: no reliable data to compare.',
+  Path: 'Where the files live on disk.',
 };
 
 export function Detail({ item, model, onCopy }: { item: Item | undefined; model: Model; onCopy: (text: string) => void }) {
@@ -57,7 +76,10 @@ export function Detail({ item, model, onCopy }: { item: Item | undefined; model:
       <div className="meta-grid">
         {meta.map(([label, value, span]) => (
           <div key={label} style={span ? { gridColumn: `span ${span}` } : undefined}>
-            <label>{label}</label>
+            <label>
+              {label}
+              {FIELD_HELP[label] && <InfoTip text={FIELD_HELP[label]} />}
+            </label>
             <span title={typeof value === 'string' ? value : undefined}>{value}</span>
           </div>
         ))}

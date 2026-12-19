@@ -69,6 +69,9 @@ main > * { flex: 1; min-width: 0; }
 .meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 22px; }
 .meta-grid > div { background: var(--bg2); padding: 10px 12px; min-width: 0; }
 .meta-grid label { display: block; font-size: 11px; color: var(--fg3); margin-bottom: 2px; }
+.info { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 6px; padding: 0; border: 1px solid var(--fg3); border-radius: 50%; background: none; color: var(--fg3); font: italic 600 9px/1 Georgia, serif; cursor: help; vertical-align: 1px; }
+.info:hover, .info:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+.tip { position: fixed; z-index: 50; padding: 8px 10px; background: var(--bg3); border: 1px solid var(--line); border-radius: 8px; color: var(--fg); font-size: 12px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); pointer-events: none; }
 .meta-grid div > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--fg3); margin: 22px 0 8px; font-weight: 600; }
 .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--bg3); max-width: 420px; }
