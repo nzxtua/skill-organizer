@@ -35,3 +35,15 @@ export const matches = (i: Item, q: string) =>
 
 /** The action the `c` key copies: the removing one when there is one. */
 export const primaryCommand = (i: Item) => i.commands.find((c) => /Uninstall|Remove|Delete/.test(c.label)) ?? i.commands[0];
+
+/** Items the user marked as reviewed: id → the fingerprint they had then. */
+export type ReviewedStore = Record<string, string>;
+
+/**
+ * What a review decision applies to. A new version, changed files or a new score reason
+ * changes the fingerprint, so the item comes back to the queue.
+ */
+export const fingerprint = (i: Item) =>
+  [i.hash ?? i.version ?? i.updatedAt ?? '', ...(i.score?.parts.map((p) => p.label).sort() ?? [])].join('|');
+
+export const isReviewed = (i: Item, store: ReviewedStore) => store[i.id] === fingerprint(i);

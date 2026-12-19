@@ -1,5 +1,5 @@
 import type { Item } from '../../../src/types.ts';
-import type { Model } from '../data.ts';
+import { isReviewed, type Model, type ReviewedStore } from '../data.ts';
 import { ago, reasonLevel, reasonText, usageLabel, whereLabel } from '../format.ts';
 import { InfoTip } from './InfoTip.tsx';
 
@@ -31,11 +31,23 @@ const FIELD_HELP: Record<string, string> = {
   Path: 'Where the files live on disk.',
 };
 
-export function Detail({ item, model, onCopy }: { item: Item | undefined; model: Model; onCopy: (text: string) => void }) {
-  if (!item) return <div className="detail dim">Nothing to review.</div>;
+interface Props {
+  item: Item | undefined;
+  model: Model;
+  onCopy: (text: string) => void;
+  onOpen: (id: string) => void;
+  reviewed: ReviewedStore;
+  onToggleReviewed: (i: Item) => void;
+  onClose?: () => void;
+}
+
+export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed, onClose }: Props) {
+  if (!item) return <div className="detail dim pad">Nothing to review.</div>;
   const now = model.snap.createdAt;
   const kids = model.children.get(item.id) ?? [];
-  const kidCounts = Object.entries(Object.groupBy(kids, (k) => k.kind)).map(([k, l]) => [k, l!.length] as const);
+  const kidGroups = Object.entries(Object.groupBy(kids, (k) => k.kind));
+  const parent = item.parentId ? model.byId.get(item.parentId) : undefined;
+  const done = isReviewed(item, reviewed);
   const score = item.score ?? { total: 0, parts: [] };
   const risk = item.risk ?? { level: 'low', reasons: [] };
 
@@ -85,8 +97,26 @@ export function Detail({ item, model, onCopy }: { item: Item | undefined; model:
         {item.name}
         <span className="chip">{item.kind}</span>
         {item.shadowedBy && <span className="chip accent">duplicate</span>}
+        {(item.score?.total ?? 0) > 0 && !item.parentId && (
+          <button className={`review-btn ${done ? 'on' : ''}`} onClick={() => onToggleReviewed(item)} title="Hide from the queue until it changes (e)">
+            {done ? '✓ Reviewed' : 'Mark reviewed'}
+          </button>
+        )}
+        {onClose && (
+          <button className="close-btn" onClick={onClose} title="Close (Esc)" aria-label="Close details">
+            ×
+          </button>
+        )}
       </h1>
       <div className="mono dim2 small">{item.id}</div>
+      {parent && (
+        <div className="small dim">
+          Part of{' '}
+          <button className="link" onClick={() => onOpen(parent.id)}>
+            {parent.name}
+          </button>
+        </div>
+      )}
       <p className="desc">{item.description ?? 'No description.'}</p>
 
       <div className="meta-grid">
@@ -132,17 +162,27 @@ export function Detail({ item, model, onCopy }: { item: Item | undefined; model:
         </>
       )}
 
-      {kidCounts.length > 0 && (
+      {kidGroups.length > 0 && (
         <>
-          <h3>Brings in</h3>
-          <div className="parts">
-            {kidCounts.map(([kind, n]) => (
-              <span key={kind} className="chip">
-                {n} {kind}
-                {n > 1 ? 's' : ''}
-              </span>
-            ))}
-          </div>
+          <h3>Brings in · {kids.length}</h3>
+          {kidGroups.map(([kind, list]) => (
+            <details key={kind} className="kids">
+              <summary>
+                <span className="chip">
+                  {list!.length} {kind}
+                  {list!.length > 1 ? 's' : ''}
+                </span>
+                <span className="dim2 small ellipsis">{list!.map((k) => k.name).join(', ')}</span>
+              </summary>
+              {list!.map((k) => (
+                <button key={k.id} className="kid" onClick={() => onOpen(k.id)}>
+                  <span className={`dot rdot r-${k.risk!.level}`} />
+                  <span>{k.name}</span>
+                  <span className="dim2 small ellipsis">{usageLabel(k, now)}</span>
+                </button>
+              ))}
+            </details>
+          ))}
         </>
       )}
 

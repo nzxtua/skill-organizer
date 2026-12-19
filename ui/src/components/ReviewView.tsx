@@ -1,18 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { Item } from '../../../src/types.ts';
-import { type Model, QUEUE_GROUPS } from '../data.ts';
+import { QUEUE_GROUPS } from '../data.ts';
 import { oneLine, whereLabel } from '../format.ts';
-import { Detail } from './Detail.tsx';
 
 interface Props {
-  model: Model;
   list: Item[];
   selected: number;
   onSelect: (n: number) => void;
-  onCopy: (text: string) => void;
+  reviewedCount: number;
+  showReviewed: boolean;
+  onShowReviewed: (show: boolean) => void;
+  isReviewed: (i: Item) => boolean;
+  detail: ReactNode;
+  now: string;
 }
 
-export function ReviewView({ model, list, selected, onSelect, onCopy }: Props) {
+export function ReviewView({ list, selected, onSelect, reviewedCount, showReviewed, onShowReviewed, isReviewed, detail, now }: Props) {
   const selRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'nearest' });
@@ -33,15 +36,21 @@ export function ReviewView({ model, list, selected, onSelect, onCopy }: Props) {
               {rows.map((i) => {
                 const idx = ++n;
                 const isSel = idx === selected;
+                const done = isReviewed(i);
                 return (
-                  <div key={i.id} ref={isSel ? selRef : undefined} className={`row ${isSel ? 'sel' : ''}`} onClick={() => onSelect(idx)}>
-                    <span className="score">{i.score!.total}</span>
+                  <div
+                    key={i.id}
+                    ref={isSel ? selRef : undefined}
+                    className={`row ${isSel ? 'sel' : ''} ${done ? 'done' : ''}`}
+                    onClick={() => onSelect(idx)}
+                  >
+                    <span className="score">{done ? '✓' : i.score!.total}</span>
                     <span className={`dot rdot r-${i.risk!.level}`} />
                     <div className="min0">
                       <div className="name">
                         {i.name} <span className="dim2 normal">· {whereLabel(i)}</span>
                       </div>
-                      <div className="why">{oneLine(i, model.snap.createdAt)}</div>
+                      <div className="why">{oneLine(i, now)}</div>
                     </div>
                     <span className="chip">{i.kind}</span>
                   </div>
@@ -50,9 +59,16 @@ export function ReviewView({ model, list, selected, onSelect, onCopy }: Props) {
             </section>
           );
         })}
-        {list.length === 0 && <div className="dim pad">Nothing matches.</div>}
+        {list.length === 0 && (
+          <div className="dim pad">{reviewedCount > 0 && !showReviewed ? 'All caught up. Nothing left to review.' : 'Nothing matches.'}</div>
+        )}
+        {reviewedCount > 0 && (
+          <button className="show-reviewed" onClick={() => onShowReviewed(!showReviewed)}>
+            {showReviewed ? 'Hide' : 'Show'} {reviewedCount} reviewed
+          </button>
+        )}
       </div>
-      <Detail item={list[selected]} model={model} onCopy={onCopy} />
+      {detail}
     </div>
   );
 }

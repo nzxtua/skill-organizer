@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Item } from '../../../src/types.ts';
 import { type Model, matches } from '../data.ts';
 import { ago, usageLabel, whereLabel } from '../format.ts';
 
 const LEVELS = ['low', 'medium', 'high', 'critical'];
+/** Columns hidden while the detail pane is open. */
+const OPTIONAL = new Set(['scope', 'tier', 'fresh', 'updated']);
 const COLUMNS: [string, string, (i: Item) => string | number][] = [
   ['name', 'Name', (i) => i.name.toLowerCase()],
   ['kind', 'Kind', (i) => i.kind],
@@ -16,8 +18,13 @@ const COLUMNS: [string, string, (i: Item) => string | number][] = [
   ['score', 'Score', (i) => i.score!.total],
 ];
 
-export function TableView({ model, query }: { model: Model; query: string }) {
+export function TableView({ model, query, openId, onOpen }: { model: Model; query: string; openId: string | null; onOpen: (id: string) => void }) {
   const [sort, setSort] = useState({ key: 'score', dir: -1 });
+  const selRef = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    selRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [openId]);
+  const opt = (key: string) => (OPTIONAL.has(key) ? 'opt' : undefined);
   const now = model.snap.createdAt;
   const value = COLUMNS.find(([k]) => k === sort.key)![2];
   const rows = model.snap.items.filter((i) => matches(i, query)).sort((a, b) => (value(a) > value(b) ? 1 : value(a) < value(b) ? -1 : 0) * sort.dir);
@@ -27,7 +34,7 @@ export function TableView({ model, query }: { model: Model; query: string }) {
         <thead>
           <tr>
             {COLUMNS.map(([key, label]) => (
-              <th key={key} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : -1 })}>
+              <th key={key} className={opt(key)} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : -1 })}>
                 {label}
                 {sort.key === key && (sort.dir > 0 ? ' ↑' : ' ↓')}
               </th>
@@ -36,20 +43,20 @@ export function TableView({ model, query }: { model: Model; query: string }) {
         </thead>
         <tbody>
           {rows.map((i) => (
-            <tr key={i.id} title={i.id}>
+            <tr key={i.id} title={i.id} ref={i.id === openId ? selRef : undefined} className={i.id === openId ? 'sel' : ''} onClick={() => onOpen(i.id)}>
               <td>
                 {i.parentId && <span className="dim2">↳ </span>}
                 {i.name}
               </td>
               <td>{i.kind}</td>
-              <td className="dim">{whereLabel(i)}</td>
-              <td className="dim">{i.tier}</td>
+              <td className="dim opt">{whereLabel(i)}</td>
+              <td className="dim opt">{i.tier}</td>
               <td>
                 <span className={`chip risk r-${i.risk!.level}`}>{i.risk!.level}</span>
               </td>
               <td className="dim">{usageLabel(i, now)}</td>
-              <td>{i.outdated?.status === 'outdated' ? <span className="accent2">update</span> : <span className="dim2">{i.outdated?.status ?? '—'}</span>}</td>
-              <td className="dim">{ago(i.updatedAt, now)}</td>
+              <td className="opt">{i.outdated?.status === 'outdated' ? <span className="accent2">update</span> : <span className="dim2">{i.outdated?.status ?? '—'}</span>}</td>
+              <td className="dim opt">{ago(i.updatedAt, now)}</td>
               <td className="mono">{i.score!.total}</td>
             </tr>
           ))}

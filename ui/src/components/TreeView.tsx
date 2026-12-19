@@ -5,7 +5,8 @@ import { usageLabel, whereLabel } from '../format.ts';
 const sourceOf = (i: Item) =>
   i.kind === 'plugin' ? `Plugins · ${i.marketplace}` : i.kind === 'connector' ? 'claude.ai connectors' : `${i.kind}s · ${whereLabel(i)}`;
 
-export function TreeView({ model, query }: { model: Model; query: string }) {
+export function TreeView({ model, query, openId, onOpen }: { model: Model; query: string; openId: string | null; onOpen: (id: string) => void }) {
+  const cls = (base: string, id: string) => `${base} ${id === openId ? 'sel' : ''}`;
   const now = model.snap.createdAt;
   const groups = Object.entries(Object.groupBy(model.topLevel.filter((i) => matches(i, query)), sourceOf)).sort(([a], [b]) => a.localeCompare(b));
   return (
@@ -20,7 +21,7 @@ export function TreeView({ model, query }: { model: Model; query: string }) {
             const kids = model.children.get(i.id) ?? [];
             if (!kids.length) {
               return (
-                <div key={i.id} className="leaf top">
+                <div key={i.id} className={cls('leaf top', i.id)} onClick={() => onOpen(i.id)}>
                   <span className={`dot rdot r-${i.risk!.level}`} />
                   {i.name} <span className="dim2">{usageLabel(i, now)}</span>
                 </div>
@@ -28,7 +29,7 @@ export function TreeView({ model, query }: { model: Model; query: string }) {
             }
             return (
               <details key={i.id} className="nested">
-                <summary>
+                <summary className={cls('', i.id)} onClick={() => onOpen(i.id)}>
                   <span className={`dot rdot r-${i.risk!.level}`} />
                   {i.name}
                   <span className="dim2">
@@ -36,7 +37,7 @@ export function TreeView({ model, query }: { model: Model; query: string }) {
                   </span>
                 </summary>
                 {kids.map((c) => (
-                  <div key={c.id} className="leaf">
+                  <div key={c.id} className={cls('leaf', c.id)} onClick={() => onOpen(c.id)}>
                     <span className={`dot rdot r-${c.risk!.level}`} />
                     <span className="chip">{c.kind}</span>
                     {c.name}

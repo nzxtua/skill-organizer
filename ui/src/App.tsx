@@ -1,14 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Snapshot } from '../../src/types.ts';
+import type { Item, Snapshot } from '../../src/types.ts';
 import { Logo } from './components/Logo.tsx';
 import { ReviewView } from './components/ReviewView.tsx';
 import { TableView } from './components/TableView.tsx';
 import { TreeView } from './components/TreeView.tsx';
-import { buildModel, matches, primaryCommand } from './data.ts';
+import { Detail } from './components/Detail.tsx';
+import { buildModel, fingerprint, isReviewed, matches, primaryCommand, type ReviewedStore } from './data.ts';
 import { ago } from './format.ts';
 
 type Tab = 'review' | 'tree' | 'table';
 const TABS: Tab[] = ['review', 'tree', 'table'];
+
+const STORE_KEY = 'skill-organizer:reviewed';
+const STALE_SCAN_DAYS = 7;
+
+const loadReviewed = (): ReviewedStore => {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+};
 
 const isTyping = () => {
   const el = document.activeElement as HTMLElement | null;
@@ -21,10 +33,34 @@ export function App({ snap }: { snap: Snapshot }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [reviewed, setReviewed] = useState(loadReviewed);
+  const [showReviewed, setShowReviewed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const list = useMemo(() => model.queue.filter((i) => matches(i, query.toLowerCase())), [model, query]);
+  const reviewedCount = useMemo(() => model.queue.filter((i) => isReviewed(i, reviewed)).length, [model, reviewed]);
+  const list = useMemo(
+    () => model.queue.filter((i) => matches(i, query.toLowerCase()) && (showReviewed || !isReviewed(i, reviewed))),
+    [model, query, reviewed, showReviewed],
+  );
   const sel = Math.min(selected, Math.max(0, list.length - 1));
+
+  const toggleReviewed = (i: Item) => {
+    const next = { ...reviewed };
+    if (isReviewed(i, next)) delete next[i.id];
+    else next[i.id] = fingerprint(i);
+    localStorage.setItem(STORE_KEY, JSON.stringify(next));
+    setReviewed(next);
+    setToast(next[i.id] ? 'Marked reviewed' : 'Back in queue');
+  };
+  const open = (id: string) => {
+    const idx = list.findIndex((i) => i.id === id);
+    if (tab === 'review' && idx >= 0) setSelected(idx);
+    else {
+      setOpenId(id);
+      if (tab === 'review') setTab('table');
+    }
+  };
 
   const copy = (text: string) => {
     void navigator.clipboard.writeText(text);
@@ -38,7 +74,10 @@ export function App({ snap }: { snap: Snapshot }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return (document.activeElement as HTMLElement | null)?.blur();
+      if (e.key === 'Escape') {
+        if (isTyping()) return (document.activeElement as HTMLElement).blur();
+        return setOpenId(null);
+      }
       if (isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === '/') {
         e.preventDefault();
@@ -54,15 +93,21 @@ export function App({ snap }: { snap: Snapshot }) {
       } else if (tab === 'review' && e.key === 'c') {
         const cmd = list[sel] && primaryCommand(list[sel]);
         if (cmd) copy(cmd.command);
+      } else if (tab === 'review' && e.key === 'e' && list[sel]) {
+        toggleReviewed(list[sel]);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tab, list, sel]);
+  });
 
   const kindCount = (k: string) => snap.items.filter((i) => i.kind === k).length;
   const ch = snap.changes;
   const changed = ch && ch.added.length + ch.removed.length + ch.updated.length + ch.hashChanged.length > 0;
+  const scanAgeDays = Math.floor((Date.now() - Date.parse(snap.createdAt)) / 86_400_000);
+  const scanStale = scanAgeDays >= STALE_SCAN_DAYS;
+  const openItem = openId ? model.byId.get(openId) : undefined;
+  const detailProps = { model, onCopy: copy, onOpen: open, reviewed, onToggleReviewed: toggleReviewed };
 
   return (
     <div className="app">
@@ -104,7 +149,7 @@ export function App({ snap }: { snap: Snapshot }) {
         </span>
       </header>
 
-      {(changed || snap.warnings.length > 0) && (
+      {(changed || scanStale || snap.warnings.length > 0) && (
         <div className="banner">
           {changed && (
             <>
@@ -115,6 +160,11 @@ export function App({ snap }: { snap: Snapshot }) {
               {ch!.hashChanged.length > 0 && <span className="crit">{ch!.hashChanged.length} changed silently</span>}
             </>
           )}
+          {scanStale && (
+            <span className="warn">
+              ⚠ This scan is {scanAgeDays} days old. Run <code>/inventory</code> for fresh data.
+            </span>
+          )}
           {snap.warnings.map((w) => (
             <span key={w} className="warn">
               ⚠ {w}
@@ -124,9 +174,26 @@ export function App({ snap }: { snap: Snapshot }) {
       )}
 
       <main>
-        {tab === 'review' && <ReviewView model={model} list={list} selected={sel} onSelect={setSelected} onCopy={copy} />}
-        {tab === 'tree' && <TreeView model={model} query={query.toLowerCase()} />}
-        {tab === 'table' && <TableView model={model} query={query.toLowerCase()} />}
+        {tab === 'review' && (
+          <ReviewView
+            list={list}
+            selected={sel}
+            onSelect={setSelected}
+            reviewedCount={reviewedCount}
+            showReviewed={showReviewed}
+            onShowReviewed={setShowReviewed}
+            isReviewed={(i) => isReviewed(i, reviewed)}
+            detail={<Detail item={list[sel]} {...detailProps} />}
+            now={snap.createdAt}
+          />
+        )}
+        {tab !== 'review' && (
+          <div className={openItem ? 'split' : 'full'}>
+            {tab === 'tree' && <TreeView model={model} query={query.toLowerCase()} openId={openId} onOpen={setOpenId} />}
+            {tab === 'table' && <TableView model={model} query={query.toLowerCase()} openId={openId} onOpen={setOpenId} />}
+            {openItem && <Detail item={openItem} {...detailProps} onClose={() => setOpenId(null)} />}
+          </div>
+        )}
       </main>
 
       <footer className="keys">
@@ -136,6 +203,9 @@ export function App({ snap }: { snap: Snapshot }) {
         </span>
         <span>
           <kbd>c</kbd> copy action
+        </span>
+        <span>
+          <kbd>e</kbd> mark reviewed
         </span>
         <span>
           <kbd>/</kbd> filter
