@@ -144,6 +144,15 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
   const risk = item.risk ?? { level: 'low', reasons: [] };
   const tokens = model.tokens.get(item.id) ?? 0;
   const share = model.totalTokens ? Math.round((tokens / model.totalTokens) * 100) : 0;
+  const sorted = bySeverity(risk.reasons);
+  const headline = item.shadowedBy
+    ? `Not loaded: ${item.shadowedBy.replace('plugin:', '')} has the same name and wins.`
+    : sorted.length
+      ? reasonParts(sorted[0]).text
+      : score.parts.length
+        ? score.parts.map((p) => p.label).join(' · ').replace(/^./, (c) => c.toUpperCase())
+        : 'Nothing flagged.';
+  const facts = [usageLabel(item, now), tokens > 0 && `~${tokensLabel(tokens)} tokens per session`, sorted.length > 1 && `${sorted.length - 1} more risk signals`].filter(Boolean);
 
   const meta: [string, React.ReactNode, number?][] = [
     ['Scope', whereLabel(item)],
@@ -216,37 +225,30 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
           </button>
         </div>
       )}
+      <section className={`verdict r-${risk.level}`}>
+        <p className="verdict-head">{headline}</p>
+        <p className="verdict-facts">{facts.join(' · ')}</p>
+        {item.commands.map((c) => {
+          const isLink = /^https?:\/\//.test(c.command);
+          return (
+            <div key={c.label} className="cmd">
+              <span className="dim label">{c.label}</span>
+              <code>{c.command}</code>
+              {isLink ? (
+                <a href={c.command} target="_blank" rel="noreferrer">
+                  Open
+                </a>
+              ) : (
+                <button onClick={() => onCopy(c.command)}>
+                  Copy {c === primary && <kbd>c</kbd>}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {item.commands.length === 0 && <div className="dim2">No actions.</div>}
+      </section>
       <Description text={item.description} />
-
-      <div className="meta-grid">
-        {meta.map(([label, value, span]) => (
-          <div key={label} style={span ? { gridColumn: `span ${span}` } : undefined}>
-            <label>
-              {label}
-              {FIELD_HELP[label] && <InfoTip help={FIELD_HELP[label]} current={typeof value === 'string' ? value : undefined} />}
-            </label>
-            <span title={typeof value === 'string' ? value : undefined}>{value}</span>
-          </div>
-        ))}
-      </div>
-
-      {tokens > 0 && (
-        <div className="ctx-cost">
-          <span>
-            <b>~{tokensLabel(tokens)} tokens</b> in every session
-            <InfoTip
-              help={{
-                about:
-                  'Estimated from the names and descriptions of the skills, agents and commands it lists in the system prompt (about 4 characters per token). MCP tool schemas are not scanned, so their cost is not included.',
-              }}
-            />
-          </span>
-          <span className="ctx-bar" title={`${share}% of all listings`}>
-            <i style={{ width: `${Math.max(share, 1)}%` }} />
-          </span>
-          <span className="dim2">{share}% of all</span>
-        </div>
-      )}
 
       <h3>Why it's here · score {score.total}</h3>
       <div className="bar">
@@ -261,11 +263,6 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
           </span>
         ))}
       </div>
-      {item.shadowedBy && (
-        <p className="dim">
-          Not loaded: <b>{item.shadowedBy.replace('plugin:', '')}</b> on this machine has the same name and wins.
-        </p>
-      )}
 
       {risk.reasons.length > 0 && <RiskSignals reasons={risk.reasons} />}
 
@@ -304,26 +301,36 @@ export function Detail({ item, model, onCopy, onOpen, reviewed, onToggleReviewed
         </>
       )}
 
-      <h3>Actions</h3>
-      {item.commands.map((c) => {
-        const isLink = /^https?:\/\//.test(c.command);
-        return (
-          <div key={c.label} className="cmd">
-            <span className="dim label">{c.label}</span>
-            <code>{c.command}</code>
-            {isLink ? (
-              <a href={c.command} target="_blank" rel="noreferrer">
-                Open
-              </a>
-            ) : (
-              <button onClick={() => onCopy(c.command)}>
-                Copy {c === primary && <kbd>c</kbd>}
-              </button>
-            )}
+      <h3>Details</h3>
+      <div className="meta-grid">
+        {meta.map(([label, value, span]) => (
+          <div key={label} style={span ? { gridColumn: `span ${span}` } : undefined}>
+            <label>
+              {label}
+              {FIELD_HELP[label] && <InfoTip help={FIELD_HELP[label]} current={typeof value === 'string' ? value : undefined} />}
+            </label>
+            <span title={typeof value === 'string' ? value : undefined}>{value}</span>
           </div>
-        );
-      })}
-      {item.commands.length === 0 && <div className="dim2">No actions.</div>}
+        ))}
+      </div>
+
+      {tokens > 0 && (
+        <div className="ctx-cost">
+          <span>
+            <b>~{tokensLabel(tokens)} tokens</b> in every session
+            <InfoTip
+              help={{
+                about:
+                  'Estimated from the names and descriptions of the skills, agents and commands it lists in the system prompt (about 4 characters per token). MCP tool schemas are not scanned, so their cost is not included.',
+              }}
+            />
+          </span>
+          <span className="ctx-bar" title={`${share}% of all listings`}>
+            <i style={{ width: `${Math.max(share, 1)}%` }} />
+          </span>
+          <span className="dim2">{share}% of all</span>
+        </div>
+      )}
     </div>
   );
 }

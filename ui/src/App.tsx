@@ -131,6 +131,8 @@ export function App({ snap }: { snap: Snapshot }) {
       }
       if (palette) return;
       if (e.key === 'Escape') {
+        // The browser closes an open popover (plan panel) after this handler runs: leave the details pane alone.
+        if (document.querySelector(':popover-open')) return;
         if (document.activeElement === searchRef.current && query) return setQuery('');
         if (isTyping()) return (document.activeElement as HTMLElement).blur();
         return setOpenId(null);
@@ -390,19 +392,19 @@ export function App({ snap }: { snap: Snapshot }) {
             <kbd>esc</kbd> close
           </span>
         </div>
+        <PlanDock
+          items={planItems}
+          model={model}
+          onOpen={open}
+          onRemove={togglePlan}
+          onClear={() => savePlan([])}
+          onCopy={copy}
+        />
         <span className="scanned" title={new Date(snap.createdAt).toLocaleString()}>
           Scanned {ago(snap.createdAt, new Date().toISOString())}
           {snap.host.claudeVersion && ` · Claude Code ${snap.host.claudeVersion}`}
         </span>
       </footer>
-      <PlanDock
-        items={planItems}
-        model={model}
-        onOpen={open}
-        onRemove={togglePlan}
-        onClear={() => savePlan([])}
-        onCopy={copy}
-      />
       {palette && <Palette items={snap.items} actions={paletteActions} onOpenItem={jump} onClose={() => setPalette(false)} />}
       <div className={`toast ${toast ? 'on' : ''}`}>{toast}</div>
     </div>
