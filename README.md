@@ -127,7 +127,7 @@ The terminal also prints the top review candidates and any warnings.
 - **Snapshots.** The collector stores each scan in `~/.skill-organizer/snapshots/` and keeps the last 30. It compares two scans to build the change banner and to detect silent changes.
 - **Dashboard** (`ui/`). React 19, bundled into one HTML file with Vite and `vite-plugin-singlefile`. It needs no server, opens no ports and runs no background process.
 
-The design decisions and the reasons for them are in [DESIGN.md](DESIGN.md).
+The design decisions and the reasons for them are in [DECISIONS.md](DECISIONS.md).
 
 ## Safety
 

@@ -1,4 +1,4 @@
-# skill-organizer — Design
+# skill-organizer — Decisions
 
 A read-only inventory of Claude Code / T3 Code extensions. It helps decide what to keep and what to remove.
 Background research: `reports/Claude extension inventory tools.md`.
